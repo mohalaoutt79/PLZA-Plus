@@ -1,6 +1,6 @@
 
 {
-    "version": "1.0",
+    "version": "1.1",
     "proyecto": "PLZA+",
     "fuentes": {
         "wikimedia_commons": {
@@ -22,16 +22,21 @@
     "licencias_admitidas": [
         "CC0",
         "CC BY 4.0",
-        "CC BY 3.0"
+        "CC BY 3.0",
+        "CC BY 2.0",
+        "CC BY-SA 4.0",
+        "CC BY-SA 3.0",
+        "CC BY-SA 2.0"
     ],
     "configuracion": {
         "ancho_minimo": 800,
         "alto_minimo": 500,
-        "max_resultados": 10,
+        "max_resultados": 50,
         "permitir_fotografias_archivo": true,
         "identificar_fotografias_archivo": true,
         "exigir_licencia_verificada": true,
-        "exigir_atribucion": true
+        "exigir_atribucion": true,
+        "diagnostico": true
     },
     "recursos": []
 }
