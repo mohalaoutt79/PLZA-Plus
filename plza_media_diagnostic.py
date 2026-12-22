@@ -2,9 +2,8 @@
 from collections import Counter
 from urllib.parse import urlsplit
 
-import requests
+from plza_media import consultar_wikimedia
 
-from plza_media import API, HEADERS
 from plza_media_intelligence import (
     detectar_entidades,
     buscar_recursos_noticia
@@ -13,34 +12,30 @@ from plza_media_intelligence import (
 
 def diagnosticar_dominios():
 
-    print("PLZA+ DOMAIN DIAGNOSTIC")
+    print("PLZA+ DOMAIN DIAGNOSTIC v1.3")
 
     parametros = {
         "action": "query",
         "generator": "search",
         "gsrsearch": "Santiago Bernabeu filetype:bitmap",
         "gsrnamespace": 6,
-        "gsrlimit": 50,
+        "gsrlimit": 20,
         "prop": "imageinfo",
         "iiprop": "url",
         "iiurlwidth": 1600,
         "format": "json",
-        "formatversion": 2
+        "formatversion": 2,
+        "maxlag": 5
     }
 
-    respuesta = requests.get(
-        API,
-        params=parametros,
-        headers=HEADERS,
-        timeout=30
-    )
+    contenido = consultar_wikimedia(parametros)
 
-    respuesta.raise_for_status()
+    if contenido is None:
 
-    contenido = respuesta.json()
+        print("[DOMAIN] Wikimedia no disponible")
+        print("[DOMAIN] Diagnostico aplazado")
 
-    if "error" in contenido:
-        raise RuntimeError(contenido["error"])
+        return False
 
     paginas = contenido.get(
         "query", {}
@@ -72,12 +67,15 @@ def diagnosticar_dominios():
     print("Resultados recibidos:", len(paginas))
 
     for dominio, cantidad in dominios.items():
+
         print("[DOMAIN]", dominio, cantidad)
 
+    return bool(paginas)
 
-def probar_inteligencia():
 
-    print("PLZA+ INTELLIGENCE TEST")
+def probar_inteligencia(busqueda_online=True):
+
+    print("PLZA+ INTELLIGENCE TEST v1.3")
 
     pruebas = [
         "Mbappe marca un doblete",
@@ -98,18 +96,39 @@ def probar_inteligencia():
 
         assert entidades, "Entidad no detectada"
 
+    print("[TEST] Deteccion de entidades: 5/5")
+
+    if not busqueda_online:
+
+        print("[TEST] Busqueda contextual aplazada")
+        return
+
     noticia = {
         "titular": "Carlos Alcaraz conquista Wimbledon"
     }
 
     recursos = buscar_recursos_noticia(noticia)
 
-    print("[TEST] Candidatas contextuales:", len(recursos))
+    print(
+        "[TEST] Candidatas contextuales:",
+        len(recursos)
+    )
+
+    if not recursos:
+
+        print("[TEST] Busqueda contextual no validada")
+
+    else:
+
+        print("[TEST] Candidatas pendientes de revision")
 
     print("PLZA+ DIAGNOSTIC FINALIZADO")
 
 
 if __name__ == "__main__":
 
-    diagnosticar_dominios()
-    probar_inteligencia()
+    disponible = diagnosticar_dominios()
+
+    probar_inteligencia(
+        busqueda_online=disponible
+    )
