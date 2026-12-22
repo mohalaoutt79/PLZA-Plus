@@ -48,6 +48,10 @@ jobs:
           python -c "import plza_engine; import plza_graphics; import plza_adapter; import plza_images; import plza_renderer; import plza_history; import plza_production"
           echo "PLZA+ MODULES READY"
 
+      - name: PLZA+ Media Test
+        run: |
+          python plza_media_test.py
+
       - name: Simulacion de produccion
         run: |
           python - <<'PY'
