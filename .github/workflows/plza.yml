@@ -1,0 +1,42 @@
+name: PLZA+ Production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plza-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Instalar tipografias
+        run: |
+          curl -fL https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.ttf -o BarlowCondensed-ExtraBold.ttf
+          curl -fL https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-Medium.ttf -o BarlowCondensed-Medium.ttf
+
+      - name: Validar modulos
+        run: python -m compileall -q .
+
+      - name: Verificar entorno
+        run: |
+          python --version
+          ls -la
+          echo "PLZA+ CLOUD ENVIRONMENT READY"
+          echo "Envio a Discord DESACTIVADO"
