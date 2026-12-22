@@ -77,19 +77,31 @@ assert elegido == 'generar_editorial', elegido
 tarjeta = renderizar_inteligente_plza(datos, 'generar_editorial').convert('RGB')
 assert tarjeta.size == (1080, 1350)
 d = ImageDraw.Draw(tarjeta)
-d.rounded_rectangle((60, 640, 1020, 733), radius=8, fill='#101116')
+d.rounded_rectangle((60, 1170, 1020, 1255), radius=8, fill='#101116')
 f = ImageFont.truetype('BarlowCondensed-ExtraBold.ttf', 29)
-d.text((80, 650), 'FOTO DE ARCHIVO | 2016', font=f, fill='#D5FF40')
+d.text((80, 1175), 'FOTO DE ARCHIVO | 2016', font=f, fill='#D5FF40')
 credito = f'{autor} | CC BY 2.0 | Wikimedia Commons'
 for tam in range(26, 11, -1):
     f = ImageFont.truetype('BarlowCondensed-Medium.ttf', tam)
     if d.textlength(credito, font=f) <= 920:
         break
 assert d.textlength(credito, font=f) <= 920, 'Credito demasiado largo'
-d.text((80, 690), credito, font=f, fill='white')
+d.text((80, 1210), credito, font=f, fill='white')
 destino = SALIDA / 'alonso_wikimedia.jpg'
 tarjeta.save(destino, quality=94)
 with Image.open(destino) as im:
     im.verify()
 (SALIDA / 'alonso_creditos.json').write_text(json.dumps({**recurso, 'autor_visible': autor, 'wikidata_id': 'Q10514', 'modificaciones': 'Redimensionado, degradado y composicion editorial', 'uso': 'Prueba interna; pendiente de revision visual'}, ensure_ascii=False, indent=2), encoding='utf-8')
 print('WIKIMEDIA EDITORIAL TEST SUPERADO:', destino)
+
+# Pruebas adicionales de encuadre con recursos sinteticos.
+from plza_framing import encuadrar
+for nombre, dimensiones in [('vertical',(600,1000)),('horizontal',(1200,600)),('cuadrada',(800,800)),('transparente',(600,900))]:
+    im = Image.new('RGBA', dimensiones, (0,0,0,0) if nombre == 'transparente' else '#38576B')
+    d = ImageDraw.Draw(im)
+    w,h = dimensiones
+    d.ellipse((w//4,h//8,3*w//4,7*h//8), fill='#D5FF40')
+    tarjeta = encuadrar(im)
+    assert tarjeta.size == (1080,1350)
+    tarjeta.convert('RGB').save(SALIDA / f'encuadre_{nombre}.jpg', quality=92)
+    print('OK ENCUADRE:', nombre)
