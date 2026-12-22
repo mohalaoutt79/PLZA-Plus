@@ -1,3 +1,4 @@
+
 name: PLZA+ Production
 
 on:
@@ -46,4 +47,60 @@ jobs:
         run: |
           python -c "import plza_engine; import plza_graphics; import plza_adapter; import plza_images; import plza_renderer; import plza_history; import plza_production"
           echo "PLZA+ MODULES READY"
-          echo "Envio a Discord DESACTIVADO"
+
+      - name: Simulacion de produccion
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from shutil import copy2
+          from PIL import Image
+
+          os.environ.pop("DISCORD_TOKEN", None)
+          os.environ.pop("DISCORD_CHANNEL_ID", None)
+
+          from plza_production import ejecutar_produccion_plza
+
+          resultado = ejecutar_produccion_plza(
+              modo="DRY_RUN",
+              limite=3,
+              confirmar=False
+          )
+
+          if resultado["fallidas"] > 0:
+              raise RuntimeError("Hay publicaciones fallidas")
+
+          if resultado["correctas"] != 3:
+              raise RuntimeError("No se completaron las tres publicaciones")
+
+          salida = Path("cloud_preview")
+          salida.mkdir(exist_ok=True)
+
+          for i, elemento in enumerate(resultado["paquetes"], 1):
+              carpeta = salida / f"publicacion_{i:02d}"
+              carpeta.mkdir(exist_ok=True)
+
+              for j, archivo in enumerate(elemento["paquete"]["archivos"], 1):
+                  with Image.open(archivo) as imagen:
+                      imagen.verify()
+
+                  with Image.open(archivo) as imagen:
+                      print("Resolucion:", imagen.size)
+
+                      if imagen.size != (1080, 1350):
+                          raise RuntimeError("Resolucion incorrecta")
+
+                  copy2(archivo, carpeta / f"slide_{j:02d}.jpg")
+
+          print("=" * 50)
+          print("PLZA+ CLOUD PRODUCTION TEST SUPERADO")
+          print("Envio a Discord DESACTIVADO")
+          PY
+
+      - name: Guardar tarjetas de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLZA-Plus-Cloud-Preview
+          path: cloud_preview/
+          retention-days: 7
+          if-no-files-found: error
