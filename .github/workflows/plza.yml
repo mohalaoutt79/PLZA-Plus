@@ -39,4 +39,9 @@ jobs:
           python --version
           ls -la
           echo "PLZA+ CLOUD ENVIRONMENT READY"
+
+      - name: Prueba de integracion
+        run: |
+          python -c "import plza_engine; import plza_graphics; import plza_adapter; import plza_images; import plza_renderer; import plza_history; import plza_production"
+          echo "PLZA+ MODULES READY"
           echo "Envio a Discord DESACTIVADO"
