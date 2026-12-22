@@ -3,6 +3,7 @@ import re
 import unicodedata
 
 from plza_media import buscar_imagenes_wikimedia
+from plza_wikidata import buscar_fotografias_wikidata
 
 
 PROTAGONISTAS = {
@@ -124,15 +125,17 @@ def buscar_recursos_noticia(noticia):
             consulta
         )
 
-        candidatas = buscar_imagenes_wikimedia(
-            consulta
-        )
+        # Wikidata primero: no depende de la búsqueda CirrusSearch.
+        candidatas = buscar_fotografias_wikidata(consulta)
+        if not candidatas:
+            candidatas = buscar_imagenes_wikimedia(consulta)
 
         for recurso in candidatas:
 
             recurso = dict(recurso)
 
-            recurso["entidad"] = consulta
+            recurso["consulta"] = consulta
+            recurso.setdefault("entidad", consulta)
             recurso["tipo_imagen"] = "ARCHIVO"
             recurso["revision_pendiente"] = True
 
