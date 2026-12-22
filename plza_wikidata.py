@@ -177,6 +177,8 @@ def validar_archivo(archivo):
             continue
 
         return {
+            "ancho": imagen.get("width", 0),
+            "alto": imagen.get("height", 0),
             "titulo": pagina.get("title", archivo),
             "imagen": url,
             "autor": autor,
@@ -217,6 +219,11 @@ def buscar_fotografias_wikidata(nombre):
         print("[WIKIDATA] Descripcion:", descripcion)
         print("[WIKIDATA] ID:", identificador)
 
+        import unicodedata
+        def norm(t):
+            return "".join(c for c in unicodedata.normalize("NFKD", t.casefold()) if not unicodedata.combining(c))
+        if norm(etiqueta) != norm(nombre):
+            continue
         archivos = obtener_archivos(identificador)
 
         print("[WIKIDATA] Fotografias P18:", len(archivos))

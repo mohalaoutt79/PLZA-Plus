@@ -34,6 +34,25 @@ def seleccionar_motor_plza(noticia, motor):
                 }, ensure_ascii=False, indent=2), encoding="utf-8")
                 print("[MEDIA] Candidatas pendientes de revision:", len(candidatas))
                 print("[MEDIA] Informe:", archivo)
+                # Solo revisión privada: no altera la tarjeta de producción.
+                from plza_images import descargar_imagen
+                from urllib.parse import urlsplit
+                from PIL import Image, ImageOps, ImageDraw
+                for i, candidata in enumerate(candidatas[:3], 1):
+                    url = candidata.get("imagen", "")
+                    if urlsplit(url).hostname not in {"upload.wikimedia.org", "thumb.wikimedia.org"} or not candidata.get("autor") or not candidata.get("enlace_licencia"):
+                        continue
+                    ruta = descargar_imagen(url)
+                    if not ruta:
+                        continue
+                    with Image.open(ruta) as im:
+                        mini = ImageOps.contain(im.convert("RGB"), (720, 600))
+                    ficha = Image.new("RGB", (800, 700), "#101116")
+                    ficha.paste(mini, ((800-mini.width)//2, 45))
+                    d = ImageDraw.Draw(ficha)
+                    d.text((20, 15), "ARCHIVO - REVISION PRIVADA - NO PUBLICAR", fill="white")
+                    d.text((20, 665), f"Candidata {i} | Creditos completos en JSON", fill="white")
+                    ficha.save(carpeta / f"{clave}_candidata_{i}.jpg", quality=90)
             else:
                 print("[MEDIA] Sin candidatas para revision")
         except Exception as error:

@@ -7,6 +7,10 @@ from plza_wikidata import buscar_fotografias_wikidata
 
 
 PROTAGONISTAS = {
+    "jenni hermoso": "Jennifer Hermoso",
+    "maradona": "Diego Maradona",
+    "sergio scariolo": "Sergio Scariolo",
+    "scariolo": "Sergio Scariolo",
     "mbappe": "Kylian Mbappe",
     "lamine yamal": "Lamine Yamal",
     "lewandowski": "Robert Lewandowski",
@@ -100,6 +104,13 @@ def detectar_entidades(noticia):
                     "nombre": consulta
                 })
 
+    # Nombres propios del titular: hipótesis, nunca identidad confirmada.
+    original = str(noticia.get("titular", ""))
+    conocidos = {normalizar(e["nombre"]) for e in entidades}
+    for nombre in re.findall(r"\b[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+(?:[ -][A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+){1,2}\b", original):
+        if normalizar(nombre) not in conocidos and not any(normalizar(nombre) in normalizar(e["nombre"]) for e in entidades):
+            entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": nombre})
+            conocidos.add(normalizar(nombre))
     return entidades
 
 
@@ -115,7 +126,7 @@ def buscar_recursos_noticia(noticia):
 
     resultados = {}
 
-    for entidad in entidades[:2]:
+    for entidad in entidades[:3]:
 
         consulta = entidad["nombre"]
 
@@ -127,8 +138,7 @@ def buscar_recursos_noticia(noticia):
 
         # Wikidata primero: no depende de la búsqueda CirrusSearch.
         candidatas = buscar_fotografias_wikidata(consulta)
-        if not candidatas:
-            candidatas = buscar_imagenes_wikimedia(consulta)
+        candidatas = candidatas + buscar_imagenes_wikimedia(consulta)
 
         for recurso in candidatas:
 
@@ -139,9 +149,16 @@ def buscar_recursos_noticia(noticia):
             recurso["tipo_imagen"] = "ARCHIVO"
             recurso["revision_pendiente"] = True
 
-            resultados[recurso["origen"]] = recurso
+            recurso["tipo_entidad"] = entidad["tipo"]
+            ancho, alto = recurso.get("ancho", 0), recurso.get("alto", 0)
+            recurso["puntuacion"] = (40 if recurso.get("metodo_busqueda") == "Wikidata P18" else 0) + (20 if entidad["tipo"] == "PROTAGONISTA" else 0) + (min(20, int(min(ancho, alto)/60)) if ancho and alto else 0)
+            if ancho and alto:
+                recurso["puntuacion"] += max(0, 15 - int(abs(ancho/alto - 1.3)*10))
+            clave = recurso.get("origen")
+            if clave and (clave not in resultados or recurso["puntuacion"] > resultados[clave]["puntuacion"]):
+                resultados[clave] = recurso
 
-    return list(resultados.values())
+    return sorted(resultados.values(), key=lambda r: r["puntuacion"], reverse=True)[:12]
 
 
 if __name__ == "__main__":
