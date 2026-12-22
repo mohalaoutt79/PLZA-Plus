@@ -1,0 +1,153 @@
+{
+    "generar_resultado": [
+        "color",
+        "competicion",
+        "escudo_local",
+        "escudo_visitante",
+        "fotografia",
+        "fuente",
+        "goles_local",
+        "goles_visitante",
+        "local",
+        "titular_1",
+        "titular_2",
+        "visitante"
+    ],
+    "generar_breaking": [
+        "color",
+        "competicion",
+        "deporte",
+        "etiqueta",
+        "fotografia",
+        "fuente",
+        "resumen",
+        "titular_1",
+        "titular_2"
+    ],
+    "generar_transferencia": [
+        "club_destino",
+        "club_origen",
+        "color_destino",
+        "color_estado",
+        "color_origen",
+        "competicion",
+        "detalle",
+        "escudo_destino",
+        "escudo_origen",
+        "estado",
+        "fotografia",
+        "fuente",
+        "jugador"
+    ],
+    "generar_estadisticas": [
+        "color_a",
+        "color_b",
+        "competicion",
+        "estadisticas",
+        "fotografia_a",
+        "fotografia_b",
+        "fuente",
+        "jugador_a",
+        "jugador_b",
+        "pagina",
+        "periodo",
+        "titular"
+    ],
+    "generar_clasificacion": [
+        "color",
+        "columnas",
+        "competicion",
+        "equipos",
+        "fuente",
+        "jornada",
+        "leyenda",
+        "pagina",
+        "temporada",
+        "titular_1",
+        "titular_2"
+    ],
+    "generar_motor": [
+        "color",
+        "competicion",
+        "dorsal",
+        "equipo",
+        "evento",
+        "fotografia",
+        "fuente",
+        "ganador",
+        "pagina",
+        "podio",
+        "posicion",
+        "sesion"
+    ],
+    "generar_editorial": [
+        "color",
+        "competicion",
+        "deporte",
+        "etiqueta",
+        "fotografia",
+        "fuente",
+        "pagina",
+        "resumen",
+        "titular"
+    ],
+    "generar_declaraciones": [
+        "cargo",
+        "cita",
+        "color",
+        "competicion",
+        "contexto",
+        "etiqueta",
+        "fotografia",
+        "fuente",
+        "pagina",
+        "protagonista"
+    ],
+    "generar_alineacion": [
+        "color",
+        "color_secundario",
+        "competicion",
+        "entrenador",
+        "equipo",
+        "escudo",
+        "escudo_rival",
+        "etiqueta",
+        "formacion",
+        "fuente",
+        "jugadores",
+        "pagina",
+        "rival"
+    ],
+    "generar_mvp": [
+        "competicion",
+        "equipo",
+        "estadisticas",
+        "fotografia",
+        "fuente",
+        "jugador",
+        "pagina"
+    ],
+    "generar_cronologia": [
+        "color",
+        "competicion",
+        "etiqueta",
+        "eventos",
+        "fuente",
+        "local",
+        "marcador",
+        "pagina",
+        "titular",
+        "visitante"
+    ],
+    "generar_photo_mode": [
+        "competicion",
+        "deporte",
+        "fotografia",
+        "fuente",
+        "titular"
+    ],
+    "generar_text_mode": [
+        "titular"
+    ],
+    "generar_publicacion": []
+}
