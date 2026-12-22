@@ -1640,7 +1640,7 @@ def generar_editorial(noticia):
     # FOTOGRAFÍA PRINCIPAL
 
     with Image.open(noticia["fotografia"]) as foto:
-        tarjeta = encuadrar(foto, (W, H), (35, 155, 1045, 690))
+        tarjeta = encuadrar(foto, (W, H), (0, 155, 1080, 735))
 
     draw = ImageDraw.Draw(tarjeta)
 
@@ -3015,7 +3015,7 @@ def generar_photo_mode(noticia):
 
     # Fotografía a pantalla completa
     with Image.open(noticia["fotografia"]) as foto:
-        lienzo = encuadrar(foto, (W, H), (35, 155, 1045, 800))
+        lienzo = encuadrar(foto, (W, H), (0, 155, 1080, 800))
     draw = ImageDraw.Draw(lienzo)
 
     # Logotipo
