@@ -1,3 +1,4 @@
+from plza_framing import encuadrar
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 
 from IPython.display import display
@@ -1638,36 +1639,8 @@ def generar_editorial(noticia):
 
     # FOTOGRAFÍA PRINCIPAL
 
-    foto = Image.open(
-        noticia["fotografia"]
-    ).convert("RGBA")
-
-    principal = ImageOps.contain(foto, (W, 800))
-
-    tarjeta.alpha_composite(
-        principal,
-        ((W-principal.width)//2, 170)
-    )
-
-    # DEGRADADO INFERIOR
-
-    degradado = Image.new("RGBA", (W, H))
-    d = ImageDraw.Draw(degradado)
-
-    for y in range(H):
-
-        intensidad = max(
-            0, min(1, (y-420)/400)
-        )
-
-        d.line(
-            (0, y, W, y),
-            fill=(16, 17, 22, int(255*intensidad))
-        )
-
-    tarjeta = Image.alpha_composite(
-        tarjeta, degradado
-    )
+    with Image.open(noticia["fotografia"]) as foto:
+        tarjeta = encuadrar(foto, (W, H), (35, 155, 1045, 690))
 
     draw = ImageDraw.Draw(tarjeta)
 
@@ -3041,31 +3014,8 @@ def generar_photo_mode(noticia):
         return ImageFont.truetype(archivo, tamano)
 
     # Fotografía a pantalla completa
-    foto = Image.open(noticia["fotografia"])
-    foto = ImageOps.exif_transpose(foto)
-
-    lienzo = ImageOps.fit(
-        foto.convert("RGB"),
-        (W, H),
-        method=Image.Resampling.LANCZOS,
-        centering=noticia.get("encuadre", (0.5, 0.3))
-    ).convert("RGBA")
-
-    # Degradado superior e inferior
-    capa = Image.new("RGBA", (W, H))
-    d = ImageDraw.Draw(capa)
-
-    for y in range(H):
-        superior = 180 * max(0, 1 - y / 280)
-        inferior = 255 * max(0, (y - 550) / 800)**0.8
-        opacidad = int(min(255, superior + inferior))
-
-        d.line(
-            (0, y, W, y),
-            fill=(8, 10, 14, opacidad)
-        )
-
-    lienzo = Image.alpha_composite(lienzo, capa)
+    with Image.open(noticia["fotografia"]) as foto:
+        lienzo = encuadrar(foto, (W, H), (35, 155, 1045, 800))
     draw = ImageDraw.Draw(lienzo)
 
     # Logotipo

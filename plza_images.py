@@ -30,7 +30,7 @@ def procesar_imagen(contenido):
             contenido
         ).hexdigest()
 
-        destino = CACHE / f"{identificador}.jpg"
+        destino = CACHE / f"{identificador}_v17.png"
 
         if destino.is_file():
             print("[IMAGE] Recuperada de cache")
@@ -56,13 +56,12 @@ def procesar_imagen(contenido):
                     return None
 
                 imagen = ImageOps.exif_transpose(imagen)
-                imagen = imagen.convert("RGB")
+                imagen = imagen.convert("RGBA")
                 imagen.thumbnail((1800, 1800))
 
                 imagen.save(
                     destino,
-                    format="JPEG",
-                    quality=92
+                    format="PNG"
                 )
 
         print("[IMAGE] Fotografia preparada correctamente")
