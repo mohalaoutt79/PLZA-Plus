@@ -54,6 +54,51 @@ def seleccionar_motor_plza(noticia, motor):
                     d.text((20, 15), "ARCHIVO - REVISION PRIVADA - NO PUBLICAR", fill="white")
                     d.text((20, 665), f"Candidata {i} | Creditos completos en JSON", fill="white")
                     ficha.save(carpeta / f"{clave}_candidata_{i}.jpg", quality=90)
+                    # Editorial privado: nunca se devuelve al motor de publicación.
+                    try:
+                        from PIL import ImageFont
+                        import textwrap
+                        with Image.open(ruta) as im:
+                            foto = ImageOps.exif_transpose(im).convert("RGB")
+                            # Imagen completa, a todo el ancho cuando la proporción lo permite.
+                            foto = ImageOps.contain(foto, (1080, 850), Image.Resampling.LANCZOS)
+                        editorial = Image.new("RGB", (1080, 1350), "#101116")
+                        editorial.paste(foto, ((1080-foto.width)//2, 95))
+                        lapiz = ImageDraw.Draw(editorial)
+                        def fuente(tamano):
+                            try:
+                                return ImageFont.truetype("DejaVuSans-Bold.ttf", tamano)
+                            except OSError:
+                                return ImageFont.load_default(size=tamano)
+                        lapiz.rectangle((0, 0, 1080, 95), fill="#101116")
+                        lapiz.text((35, 22), "PLZA+  |  ARCHIVO · REVISION PRIVADA", font=fuente(32), fill="#D5FF40")
+                        lapiz.rectangle((0, 945, 1080, 1350), fill="#101116")
+                        for tamano in range(52, 23, -2):
+                            f = fuente(tamano)
+                            lineas = []
+                            linea = ""
+                            for palabra in titular.split():
+                                prueba = (linea + " " + palabra).strip()
+                                if linea and lapiz.textlength(prueba, font=f) > 1000:
+                                    lineas.append(linea)
+                                    linea = palabra
+                                else:
+                                    linea = prueba
+                            if linea:
+                                lineas.append(linea)
+                            bloque = "\n".join(lineas)
+                            caja = lapiz.multiline_textbbox((0,0), bloque, font=f, spacing=8)
+                            if caja[3]-caja[1] <= 240 and caja[2]-caja[0] <= 1000:
+                                break
+                        lapiz.multiline_text((40, 970), bloque, font=f, fill="white", spacing=8)
+                        credito = str(candidata.get("autor", "")) + " | " + str(candidata.get("licencia", ""))
+                        lapiz.text((40, 1235), textwrap.shorten(credito, width=90, placeholder="..."), font=fuente(19), fill="#CCCCCC")
+                        lapiz.text((40, 1290), "NO PUBLICAR · Creditos completos en JSON", font=fuente(23), fill="#D5FF40")
+                        editorial.save(carpeta / f"{clave}_editorial_{i}.jpg", quality=93)
+                        print("[MEDIA V2] Editorial privado generado:", i)
+                    except Exception as error:
+                        print("[MEDIA V2] Error de previsualizacion:", type(error).__name__)
+
             else:
                 print("[MEDIA] Sin candidatas para revision")
         except Exception as error:
