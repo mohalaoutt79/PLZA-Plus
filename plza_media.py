@@ -3,8 +3,10 @@ from pathlib import Path
 from html import unescape
 from urllib.parse import urlsplit
 from collections import Counter
+import hashlib
 import json
 import re
+import time
 import requests
 
 BASE = Path(__file__).resolve().parent
@@ -16,12 +18,22 @@ REGISTRY = json.loads(
 )
 
 CONFIG = REGISTRY["configuracion"]
-
 API = REGISTRY["fuentes"]["wikimedia_commons"]["api"]
+
+CACHE = BASE / "plza_cache" / "busquedas"
+CACHE.mkdir(parents=True, exist_ok=True)
+
+CACHE_TTL = 86400
+MAX_INTENTOS = 3
+
+DOMINIOS_PERMITIDOS = {
+    "upload.wikimedia.org",
+    "thumb.wikimedia.org"
+}
 
 HEADERS = {
     "User-Agent": (
-        "PLZAPlus/1.1 "
+        "PLZAPlus/1.3 "
         "(https://github.com/mohalaoutt79/PLZA-Plus)"
     )
 }
@@ -60,7 +72,6 @@ def licencia_valida(licencia, enlace):
         return False
 
     partes = urlsplit(enlace)
-
     esperado = permitidas.get(licencia)
 
     if not esperado:
@@ -76,6 +87,152 @@ def licencia_valida(licencia, enlace):
     )
 
 
+def ruta_cache(consulta):
+
+    clave = hashlib.sha256(
+        ("v1.3:" + consulta.lower().strip()).encode("utf-8")
+    ).hexdigest()
+
+    return CACHE / f"{clave}.json"
+
+
+def leer_cache(consulta):
+
+    ruta = ruta_cache(consulta)
+
+    try:
+
+        if not ruta.is_file():
+            return None
+
+        antiguedad = time.time() - ruta.stat().st_mtime
+
+        if antiguedad > CACHE_TTL:
+            return None
+
+        datos = json.loads(
+            ruta.read_text(encoding="utf-8")
+        )
+
+        if not isinstance(datos, list):
+            return None
+
+        print("[CACHE] Busqueda recuperada:", consulta)
+
+        return datos
+
+    except Exception:
+        return None
+
+
+def guardar_cache(consulta, resultados):
+
+    try:
+
+        ruta_cache(consulta).write_text(
+            json.dumps(
+                resultados,
+                ensure_ascii=False,
+                indent=2
+            ),
+            encoding="utf-8"
+        )
+
+    except OSError as error:
+
+        print("[CACHE] Error:", error)
+
+
+def consultar_wikimedia(parametros):
+
+    errores_temporales = {
+        "cirrussearch-too-busy-error",
+        "maxlag",
+        "ratelimited",
+        "readonly"
+    }
+
+    for intento in range(1, MAX_INTENTOS + 1):
+
+        espera = 5 * intento
+
+        try:
+
+            respuesta = requests.get(
+                API,
+                params=parametros,
+                headers=HEADERS,
+                timeout=30
+            )
+
+            if respuesta.status_code in (
+                429, 500, 502, 503, 504
+            ):
+
+                print(
+                    "[MEDIA] Error temporal HTTP:",
+                    respuesta.status_code
+                )
+
+                retry_after = respuesta.headers.get(
+                    "Retry-After", ""
+                )
+
+                if retry_after.isdigit():
+                    espera = max(
+                        espera, int(retry_after)
+                    )
+
+            else:
+
+                respuesta.raise_for_status()
+                contenido = respuesta.json()
+
+                if "error" not in contenido:
+                    return contenido
+
+                error = contenido["error"]
+                codigo = error.get("code", "")
+
+                print("[MEDIA] Error API:", codigo)
+
+                if codigo not in errores_temporales:
+                    return None
+
+        except (
+            requests.exceptions.Timeout,
+            requests.exceptions.ConnectionError
+        ) as error:
+
+            print("[MEDIA] Error de conexion:", error)
+
+        except (requests.RequestException, ValueError) as error:
+
+            print("[MEDIA] Error definitivo:", error)
+            return None
+
+        if intento < MAX_INTENTOS:
+
+            if espera > 60:
+
+                print("[MEDIA] Servicio no disponible")
+                return None
+
+            print(
+                "[MEDIA] Reintento",
+                intento + 1,
+                "en",
+                espera,
+                "segundos"
+            )
+
+            time.sleep(espera)
+
+    print("[MEDIA] Intentos agotados")
+
+    return None
+
+
 def buscar_imagenes_wikimedia(consulta):
 
     if not REGISTRY["fuentes"]["wikimedia_commons"]["activo"]:
@@ -83,6 +240,8 @@ def buscar_imagenes_wikimedia(consulta):
 
     if not isinstance(consulta, str) or not consulta.strip():
         return []
+
+    consulta = consulta.strip()
 
     print("=" * 50)
     print("[MEDIA] Busqueda:", consulta)
@@ -97,34 +256,24 @@ def buscar_imagenes_wikimedia(consulta):
         "iiprop": "url|size|mime|extmetadata",
         "iiurlwidth": 1600,
         "format": "json",
-        "formatversion": 2
+        "formatversion": 2,
+        "maxlag": 5
     }
 
-    try:
+    paginas = leer_cache(consulta)
 
-        respuesta = requests.get(
-            API,
-            params=parametros,
-            headers=HEADERS,
-            timeout=30
-        )
+    if paginas is None:
 
-        respuesta.raise_for_status()
+        contenido = consultar_wikimedia(parametros)
 
-        contenido = respuesta.json()
-
-        if "error" in contenido:
-            print("[MEDIA] Error API:", contenido["error"])
+        if contenido is None:
             return []
 
         paginas = contenido.get(
             "query", {}
         ).get("pages", [])
 
-    except Exception as error:
-
-        print("[MEDIA] Error Wikimedia:", str(error))
-        return []
+        guardar_cache(consulta, paginas)
 
     print("[MEDIA] Resultados recibidos:", len(paginas))
 
@@ -136,16 +285,17 @@ def buscar_imagenes_wikimedia(consulta):
         descartes[motivo] += 1
 
         if CONFIG.get("diagnostico", False):
+
             print("[MEDIA] DESCARTADA:", titulo)
             print("        Motivo:", motivo)
 
     for pagina in paginas:
 
         titulo = pagina.get("title", "")
-
         informacion = pagina.get("imageinfo", [])
 
         if not informacion:
+
             descartar(titulo, "Sin informacion")
             continue
 
@@ -158,6 +308,7 @@ def buscar_imagenes_wikimedia(consulta):
             ancho < CONFIG["ancho_minimo"]
             or alto < CONFIG["alto_minimo"]
         ):
+
             descartar(titulo, "Resolucion insuficiente")
             continue
 
@@ -166,6 +317,7 @@ def buscar_imagenes_wikimedia(consulta):
             "image/png",
             "image/webp"
         ):
+
             descartar(titulo, "Formato incompatible")
             continue
 
@@ -183,7 +335,9 @@ def buscar_imagenes_wikimedia(consulta):
             metadatos, "Artist"
         )
 
-        if not licencia_valida(licencia, enlace_licencia):
+        if not licencia_valida(
+            licencia, enlace_licencia
+        ):
 
             descartar(
                 titulo,
@@ -194,6 +348,7 @@ def buscar_imagenes_wikimedia(consulta):
             continue
 
         if not autor:
+
             descartar(titulo, "Autor desconocido")
             continue
 
@@ -202,6 +357,7 @@ def buscar_imagenes_wikimedia(consulta):
         )
 
         if restricciones:
+
             descartar(titulo, "Restricciones adicionales")
             continue
 
@@ -209,6 +365,7 @@ def buscar_imagenes_wikimedia(consulta):
         origen = imagen.get("descriptionurl")
 
         if not url or not origen:
+
             descartar(titulo, "URL incompleta")
             continue
 
@@ -216,9 +373,17 @@ def buscar_imagenes_wikimedia(consulta):
 
         if (
             partes.scheme != "https"
-            or partes.hostname != "upload.wikimedia.org"
+            or partes.hostname not in DOMINIOS_PERMITIDOS
+            or partes.username is not None
+            or partes.password is not None
         ):
-            descartar(titulo, "Origen no permitido")
+
+            descartar(
+                titulo,
+                "Origen no permitido: "
+                + str(partes.hostname)
+            )
+
             continue
 
         compartir_igual = licencia.startswith("CC BY-SA")
@@ -233,6 +398,7 @@ def buscar_imagenes_wikimedia(consulta):
             "fuente_imagen": "Wikimedia Commons",
             "tipo_imagen": "ARCHIVO",
             "compartir_igual": compartir_igual,
+            "revision_pendiente": True,
             "orden": pagina.get("index", 999)
         })
 
@@ -247,6 +413,7 @@ def buscar_imagenes_wikimedia(consulta):
     print("[MEDIA] Candidatas:", len(resultados))
 
     for motivo, cantidad in descartes.items():
+
         print("[MEDIA]", motivo, ":", cantidad)
 
     return resultados
@@ -254,12 +421,10 @@ def buscar_imagenes_wikimedia(consulta):
 
 if __name__ == "__main__":
 
-    print("PLZA+ MEDIA SEARCH v1.1")
+    print("PLZA+ MEDIA ENGINE v1.3")
 
     consultas = [
-        "Santiago Bernabeu stadium",
-        "Estadio Santiago Bernabeu",
-        "Real Madrid stadium exterior"
+        "Santiago Bernabeu stadium"
     ]
 
     encontrados = {}
@@ -271,6 +436,7 @@ if __name__ == "__main__":
         )
 
         for recurso in resultados:
+
             encontrados[recurso["origen"]] = recurso
 
     print("=" * 50)
@@ -287,4 +453,5 @@ if __name__ == "__main__":
         print("Compartir igual:", recurso["compartir_igual"])
 
     if not encontrados:
+
         print("[MEDIA] Sin candidatas disponibles")
