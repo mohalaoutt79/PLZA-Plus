@@ -21,11 +21,12 @@ def seleccionar_motor_plza(noticia, motor):
         "generar_motor", "generar_declaraciones"
     ):
         try:
-            candidatas = buscar_recursos_noticia(noticia)
+            print("[MEDIA] Titular adaptado:", datos.get("titular", ""))
+            candidatas = buscar_recursos_noticia(datos)
             if candidatas:
                 carpeta = Path("cloud_preview") / "revision_media"
                 carpeta.mkdir(parents=True, exist_ok=True)
-                titular = str(noticia.get("titular", ""))
+                titular = str(datos.get("titular", ""))
                 clave = hashlib.sha256(titular.encode()).hexdigest()[:16]
                 archivo = carpeta / f"{clave}.json"
                 archivo.write_text(json.dumps({
