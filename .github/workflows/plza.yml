@@ -24,7 +24,9 @@ jobs:
           python-version: '3.13'
 
       - name: Instalar dependencias
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install ipython
 
       - name: Instalar tipografias
         run: |
