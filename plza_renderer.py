@@ -58,22 +58,26 @@ def seleccionar_motor_plza(noticia, motor):
                     try:
                         from PIL import ImageFont
                         import textwrap
+                        from plza_framing import encuadrar
                         with Image.open(ruta) as im:
-                            foto = ImageOps.exif_transpose(im).convert("RGB")
-                            # Imagen completa, a todo el ancho cuando la proporción lo permite.
-                            foto = ImageOps.contain(foto, (1080, 850), Image.Resampling.LANCZOS)
-                        editorial = Image.new("RGB", (1080, 1350), "#101116")
-                        editorial.paste(foto, ((1080-foto.width)//2, 95))
+                            editorial = encuadrar(im, size=(1080,1350), zona=(0,90,1080,1000)).convert("RGB")
+                        sombra = Image.new("RGBA", editorial.size)
+                        sd = ImageDraw.Draw(sombra)
+                        for y in range(1350):
+                            a = int(245 * max(0, min(1, (y-700)/400)))
+                            sd.line((0,y,1080,y), fill=(10,12,17,a))
+                        editorial = Image.alpha_composite(editorial.convert("RGBA"), sombra).convert("RGB")
                         lapiz = ImageDraw.Draw(editorial)
                         def fuente(tamano):
                             try:
                                 return ImageFont.truetype("DejaVuSans-Bold.ttf", tamano)
                             except OSError:
                                 return ImageFont.load_default(size=tamano)
-                        lapiz.rectangle((0, 0, 1080, 95), fill="#101116")
-                        lapiz.text((35, 22), "PLZA+  |  ARCHIVO · REVISION PRIVADA", font=fuente(32), fill="#D5FF40")
-                        lapiz.rectangle((0, 945, 1080, 1350), fill="#101116")
-                        for tamano in range(52, 23, -2):
+                        lapiz.rounded_rectangle((30,25,220,90), radius=12, fill="#101116")
+                        lapiz.text((47,31), "PLZA+", font=fuente(43), fill="white")
+                        lapiz.rounded_rectangle((30,855,380,905), radius=8, fill="#D5FF40")
+                        lapiz.text((45,865), "FOTO DE ARCHIVO", font=fuente(25), fill="#101116")
+                        for tamano in range(68, 23, -2):
                             f = fuente(tamano)
                             lineas = []
                             linea = ""
@@ -88,12 +92,12 @@ def seleccionar_motor_plza(noticia, motor):
                                 lineas.append(linea)
                             bloque = "\n".join(lineas)
                             caja = lapiz.multiline_textbbox((0,0), bloque, font=f, spacing=8)
-                            if caja[3]-caja[1] <= 240 and caja[2]-caja[0] <= 1000:
+                            if caja[3]-caja[1] <= 275 and caja[2]-caja[0] <= 1000:
                                 break
-                        lapiz.multiline_text((40, 970), bloque, font=f, fill="white", spacing=8)
+                        lapiz.multiline_text((35, 925), bloque, font=f, fill="white", spacing=8)
                         credito = str(candidata.get("autor", "")) + " | " + str(candidata.get("licencia", ""))
-                        lapiz.text((40, 1235), textwrap.shorten(credito, width=90, placeholder="..."), font=fuente(19), fill="#CCCCCC")
-                        lapiz.text((40, 1290), "NO PUBLICAR · Creditos completos en JSON", font=fuente(23), fill="#D5FF40")
+                        lapiz.text((35, 1235), textwrap.shorten(credito, width=90, placeholder="..."), font=fuente(19), fill="#CCCCCC")
+                        lapiz.text((35, 1290), "NO PUBLICAR · Creditos completos en JSON", font=fuente(23), fill="#D5FF40")
                         editorial.save(carpeta / f"{clave}_editorial_{i}.jpg", quality=93)
                         print("[MEDIA V2] Editorial privado generado:", i)
                     except Exception as error:
