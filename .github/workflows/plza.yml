@@ -45,7 +45,7 @@ jobs:
 
       - name: Prueba de integracion
         run: |
-          python -c "import plza_engine; import plza_graphics; import plza_adapter; import plza_images; import plza_renderer; import plza_history; import plza_production; import plza_media"
+          python -c "import plza_engine; import plza_graphics; import plza_adapter; import plza_images; import plza_renderer; import plza_history; import plza_production; import plza_media; import plza_media_intelligence; import plza_media_diagnostic"
           echo "PLZA+ MODULES READY"
 
       - name: PLZA+ Media Test
@@ -53,6 +53,9 @@ jobs:
 
       - name: PLZA+ Wikimedia Search
         run: python plza_media.py
+
+      - name: PLZA+ Media Intelligence
+        run: python plza_media_diagnostic.py
 
       - name: Simulacion de produccion
         run: |
