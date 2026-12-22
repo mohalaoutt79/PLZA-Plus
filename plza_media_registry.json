@@ -1,0 +1,37 @@
+
+{
+    "version": "1.0",
+    "proyecto": "PLZA+",
+    "fuentes": {
+        "wikimedia_commons": {
+            "activo": true,
+            "api": "https://commons.wikimedia.org/w/api.php",
+            "atribucion": true
+        },
+        "recursos_propios": {
+            "activo": true,
+            "carpeta": "media"
+        },
+        "marca": {
+            "autorizacion_confirmada": false
+        },
+        "mundo_deportivo": {
+            "autorizacion_confirmada": false
+        }
+    },
+    "licencias_admitidas": [
+        "CC0",
+        "CC BY 4.0",
+        "CC BY 3.0"
+    ],
+    "configuracion": {
+        "ancho_minimo": 800,
+        "alto_minimo": 500,
+        "max_resultados": 10,
+        "permitir_fotografias_archivo": true,
+        "identificar_fotografias_archivo": true,
+        "exigir_licencia_verificada": true,
+        "exigir_atribucion": true
+    },
+    "recursos": []
+}
