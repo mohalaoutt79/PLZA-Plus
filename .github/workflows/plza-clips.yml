@@ -4,7 +4,7 @@ on:
     inputs:
       modo:
         type: choice
-        options: [FEED, NATIVO]
+        options: [FEED, NATIVO, CLIP]
         default: FEED
 permissions:
   contents: read
