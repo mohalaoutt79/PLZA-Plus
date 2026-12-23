@@ -1,5 +1,7 @@
 name: PLZA+ Laboratorio
 on:
+  schedule:
+    - cron: '*/20 * * * *'
   workflow_dispatch:
     inputs:
       confirmar:
@@ -13,21 +15,43 @@ concurrency:
   cancel-in-progress: false
 jobs:
   laboratorio:
-    if: github.ref == 'refs/heads/feature/editorial-v2' && inputs.confirmar == 'LAB' && github.run_attempt == 1
+    if: github.run_attempt == 1 && ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/editorial-v2' && inputs.confirmar == 'LAB'))
     runs-on: ubuntu-latest
     steps:
+      - name: Comprobar ventana de prueba
+        id: ventana
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          if [ "$EVENTO" = schedule ] && [ "$(date -u +%s)" -ge "$(date -u -d '2026-12-24 13:38:00 UTC' +%s)" ]; then
+            echo "activo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "activo=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.ventana.outputs.activo == 'true'
+        with:
+          ref: 1eeb805b518fca0caa3f8e7d6d98ca7be3327690
+          persist-credentials: false
       - uses: actions/setup-python@v5
+        if: steps.ventana.outputs.activo == 'true'
         with:
           python-version: '3.13'
-      - run: pip install -r requirements.txt
+      - if: steps.ventana.outputs.activo == 'true'
+        run: pip install -r requirements.txt ipython
+      - name: Instalar tipografias
+        if: steps.ventana.outputs.activo == 'true'
+        run: |
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.ttf -o BarlowCondensed-ExtraBold.ttf
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-Medium.ttf -o BarlowCondensed-Medium.ttf
       - name: Enviar una noticia de prueba
+        if: steps.ventana.outputs.activo == 'true'
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
         run: python plza_lab.py
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.ventana.outputs.activo == 'true'
         with:
           name: PLZA-Laboratorio
           path: cloud_preview/laboratorio/
