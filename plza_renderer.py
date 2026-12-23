@@ -7,6 +7,80 @@ import json
 from pathlib import Path
 import hashlib
 
+def componer_editorial(datos, ruta, candidata, revision=True):
+    titular = str(datos.get("titular", ""))
+    from PIL import Image, ImageOps, ImageDraw, ImageFont
+    import textwrap
+    from plza_framing import encuadrar
+    with Image.open(ruta) as im:
+        editorial = encuadrar(im, size=(1080,1350), zona=(0,90,1080,1000)).convert("RGB")
+    sombra = Image.new("RGBA", editorial.size)
+    sd = ImageDraw.Draw(sombra)
+    for y in range(1350):
+        a = int(245 * max(0, min(1, (y-700)/400)))
+        sd.line((0,y,1080,y), fill=(10,12,17,a))
+    editorial = Image.alpha_composite(editorial.convert("RGBA"), sombra).convert("RGB")
+    lapiz = ImageDraw.Draw(editorial)
+    def fuente(tamano):
+        try:
+            for ruta_fuente in ("DejaVuSansCondensed-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", "DejaVuSans-Bold.ttf"):
+                try:
+                    return ImageFont.truetype(ruta_fuente, tamano)
+                except OSError:
+                    continue
+            return ImageFont.load_default(size=tamano)
+        except OSError:
+            return ImageFont.load_default(size=tamano)
+    import unicodedata
+    contexto = " ".join(str(datos.get(k, "")) for k in ("categoria", "deporte", "titular"))
+    contexto = "".join(x for x in unicodedata.normalize("NFD", contexto.lower()) if not unicodedata.combining(x))
+    categoria, acento = "DEPORTES", "#D5FF40"
+    for nombre, color, claves in (
+        ("FUTBOL", "#D5FF40", ("futbol", "manchester united", "maradona", "jenni hermoso", "chapecoense", "rubiales")),
+        ("BALONCESTO", "#FFAA52", ("baloncesto", "nba", "campazzo", "acb")),
+        ("TENIS", "#D5FF40", ("tenis", "wimbledon", "alcaraz")),
+        ("MOTOR", "#FF6262", ("formula 1", "motogp", "fernando alonso")),
+    ):
+        if any(k in contexto for k in claves):
+            categoria, acento = nombre, color
+            break
+    try:
+        with Image.open(Path(__file__).with_name("logo.png")) as marca:
+            marca = ImageOps.contain(marca.convert("RGBA"), (150, 100))
+        editorial.paste(marca, (35, 28), marca)
+    except (OSError, ValueError):
+        lapiz.text((35,30), "PLZA+", font=fuente(43), fill="white", stroke_width=2, stroke_fill="#101116")
+    lapiz.rectangle((35,850,45,905), fill=acento)
+    lapiz.text((57,850), categoria, font=fuente(32), fill=acento)
+    lapiz.text((57,889), "FOTO DE ARCHIVO", font=fuente(19), fill="white")
+    lapiz.line((35,1210,1045,1210), fill=acento, width=3)
+    for tamano in range(82, 11, -2):
+        f = fuente(tamano)
+        lineas = []
+        linea = ""
+        for palabra in titular.upper().split():
+            prueba = (linea + " " + palabra).strip()
+            if linea and lapiz.textlength(prueba, font=f) > 1000:
+                lineas.append(linea)
+                linea = palabra
+            else:
+                linea = prueba
+        if linea:
+            lineas.append(linea)
+        bloque = "\n".join(lineas)
+        caja = lapiz.multiline_textbbox((0,0), bloque, font=f, spacing=5)
+        if caja[3]-caja[1] <= 250 and caja[2]-caja[0] <= 1000:
+            break
+    if caja[3]-caja[1] > 250 or caja[2]-caja[0] > 1000:
+        raise ValueError("Titular no cabe")
+    lapiz.multiline_text((35-caja[0], 925-caja[1]), bloque, font=f, fill="white", spacing=5)
+    assert 925+caja[3]-caja[1] <= 1175
+    credito = str(candidata.get("autor", "")) + " | " + str(candidata.get("licencia", ""))
+    lapiz.text((35, 1235), textwrap.shorten(credito, width=90, placeholder="..."), font=fuente(19), fill="#CCCCCC")
+    lapiz.text((35, 1290), ("NO PUBLICAR · Creditos completos en JSON" if revision else "PLZA+ · FOTO DE ARCHIVO"), font=fuente(23), fill="#D5FF40")
+    return editorial
+
+
 def seleccionar_motor_plza(noticia, motor):
 
     datos, faltantes = adaptar_datos_plza(
@@ -59,76 +133,7 @@ def seleccionar_motor_plza(noticia, motor):
                     ficha.save(carpeta / f"{clave}_candidata_{i}.jpg", quality=90)
                     # Editorial privado: nunca se devuelve al motor de publicación.
                     try:
-                        from PIL import ImageFont
-                        import textwrap
-                        from plza_framing import encuadrar
-                        with Image.open(ruta) as im:
-                            editorial = encuadrar(im, size=(1080,1350), zona=(0,90,1080,1000)).convert("RGB")
-                        sombra = Image.new("RGBA", editorial.size)
-                        sd = ImageDraw.Draw(sombra)
-                        for y in range(1350):
-                            a = int(245 * max(0, min(1, (y-700)/400)))
-                            sd.line((0,y,1080,y), fill=(10,12,17,a))
-                        editorial = Image.alpha_composite(editorial.convert("RGBA"), sombra).convert("RGB")
-                        lapiz = ImageDraw.Draw(editorial)
-                        def fuente(tamano):
-                            try:
-                                for ruta_fuente in ("DejaVuSansCondensed-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", "DejaVuSans-Bold.ttf"):
-                                    try:
-                                        return ImageFont.truetype(ruta_fuente, tamano)
-                                    except OSError:
-                                        continue
-                                return ImageFont.load_default(size=tamano)
-                            except OSError:
-                                return ImageFont.load_default(size=tamano)
-                        import unicodedata
-                        contexto = " ".join(str(datos.get(k, "")) for k in ("categoria", "deporte", "titular"))
-                        contexto = "".join(x for x in unicodedata.normalize("NFD", contexto.lower()) if not unicodedata.combining(x))
-                        categoria, acento = "DEPORTES", "#D5FF40"
-                        for nombre, color, claves in (
-                            ("FUTBOL", "#D5FF40", ("futbol", "manchester united", "maradona", "jenni hermoso", "chapecoense", "rubiales")),
-                            ("BALONCESTO", "#FFAA52", ("baloncesto", "nba", "campazzo", "acb")),
-                            ("TENIS", "#D5FF40", ("tenis", "wimbledon", "alcaraz")),
-                            ("MOTOR", "#FF6262", ("formula 1", "motogp", "fernando alonso")),
-                        ):
-                            if any(k in contexto for k in claves):
-                                categoria, acento = nombre, color
-                                break
-                        try:
-                            with Image.open(Path(__file__).with_name("logo.png")) as marca:
-                                marca = ImageOps.contain(marca.convert("RGBA"), (150, 100))
-                            editorial.paste(marca, (35, 28), marca)
-                        except (OSError, ValueError):
-                            lapiz.text((35,30), "PLZA+", font=fuente(43), fill="white", stroke_width=2, stroke_fill="#101116")
-                        lapiz.rectangle((35,850,45,905), fill=acento)
-                        lapiz.text((57,850), categoria, font=fuente(32), fill=acento)
-                        lapiz.text((57,889), "FOTO DE ARCHIVO", font=fuente(19), fill="white")
-                        lapiz.line((35,1210,1045,1210), fill=acento, width=3)
-                        for tamano in range(82, 11, -2):
-                            f = fuente(tamano)
-                            lineas = []
-                            linea = ""
-                            for palabra in titular.upper().split():
-                                prueba = (linea + " " + palabra).strip()
-                                if linea and lapiz.textlength(prueba, font=f) > 1000:
-                                    lineas.append(linea)
-                                    linea = palabra
-                                else:
-                                    linea = prueba
-                            if linea:
-                                lineas.append(linea)
-                            bloque = "\n".join(lineas)
-                            caja = lapiz.multiline_textbbox((0,0), bloque, font=f, spacing=5)
-                            if caja[3]-caja[1] <= 250 and caja[2]-caja[0] <= 1000:
-                                break
-                        if caja[3]-caja[1] > 250 or caja[2]-caja[0] > 1000:
-                            print("[EDITORIAL] Titular no cabe; revision manual")
-                            continue
-                        lapiz.multiline_text((35-caja[0], 925-caja[1]), bloque, font=f, fill="white", spacing=5)
-                        assert 925+caja[3]-caja[1] <= 1175
-                        credito = str(candidata.get("autor", "")) + " | " + str(candidata.get("licencia", ""))
-                        lapiz.text((35, 1235), textwrap.shorten(credito, width=90, placeholder="..."), font=fuente(19), fill="#CCCCCC")
-                        lapiz.text((35, 1290), "NO PUBLICAR · Creditos completos en JSON", font=fuente(23), fill="#D5FF40")
+                        editorial = componer_editorial(datos, ruta, candidata, revision=True)
                         editorial.save(carpeta / f"{clave}_editorial_{i}.jpg", quality=93)
                         generadas += 1
                         print("[MEDIA V2] Editorial privado generado:", i)
@@ -206,5 +211,19 @@ def renderizar_inteligente_plza(noticia, motor):
     generador = getattr(
         plza_graphics, seleccionado
     )
+
+    if seleccionado in ("generar_editorial", "generar_photo_mode", "generar_declaraciones", "generar_breaking") and datos.get("fotografia") and datos.get("imagen_autorizada") is True and not datos.get("pagina"):
+        creditos = datos.get("creditos_imagen")
+        if isinstance(creditos, dict) and all(creditos.get(k) for k in ("autor", "licencia", "enlace_licencia", "origen")):
+            try:
+                imagen = componer_editorial(datos, datos["fotografia"], creditos, revision=False)
+                print("[BETA] Editorial autorizado integrado")
+                return imagen
+            except Exception as error:
+                print("[BETA] Alternativa de texto:", type(error).__name__)
+        datos.pop("fotografia", None)
+        datos.pop("imagen", None)
+        datos, _ = adaptar_datos_plza(datos, "generar_text_mode")
+        return plza_graphics.generar_text_mode(datos)
 
     return generador(datos)
