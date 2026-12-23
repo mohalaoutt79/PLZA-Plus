@@ -160,6 +160,23 @@ def codigo(n, f):
 def valida(f):
     return all(f.get(k) for k in ("imagen","autor","licencia","enlace_licencia","origen")) and urlsplit(f["imagen"]).scheme == "https" and urlsplit(f["imagen"]).hostname in ("upload.wikimedia.org","thumb.wikimedia.org") and urlsplit(f["origen"]).hostname == "commons.wikimedia.org" and urlsplit(f["enlace_licencia"]).hostname == "creativecommons.org" and f["licencia"].upper().startswith("CC BY-SA")
 
+def tipo_noticia(n):
+    t = normalizar_texto(n.get("titular",""))
+    reglas = [
+        ("DIRECTO", r"\b(?:en directo|en vivo|minuto a minuto)\b"),
+        ("FICHAJE", r"\b(?:fichaj\w*|traspas\w*|renov\w*|mercado|orbita)\b"),
+        ("LESION", r"\b(?:lesion\w*|baja medica)\b"),
+        ("DECLARACION", r"\b(?:declara\w*|entrevista|se pronuncia|afirma|explica)\b"),
+        ("RESULTADO", r"\b(?:vence|derrota|gana|empata|cae ante|victoria)\b|\b\d+\s*[-:]\s*\d+\b"),
+        ("MARCA", r"\b(?:nike|adidas|puma|patrocin\w*)\b"),
+    ]
+    return next((nombre for nombre, patron in reglas if re.search(patron,t)), "ACTUALIDAD")
+
+def clave_evento(n):
+    t = normalizar_texto(n.get("titular",""))
+    t = re.sub(r"\b(?:en directo|en vivo|minuto a minuto)\b","",t)
+    return " ".join(re.findall(r"\w+",t))
+
 def ejecutar():
     token = os.environ.get("DISCORD_TOKEN")
     if not token or os.environ.get("PLZA_TEST_CHANNEL_ID") != CANAL_LAB:
@@ -182,18 +199,26 @@ def ejecutar():
     noticias = recopilar_noticias()
     print("[APPROVAL] Noticias RSS:", len(noticias), "Enlaces previos:", len(vistos))
     elegibles = 0
+    eventos = set()
     for n in noticias:
         if elegibles >= 20:
             break
         if not n.get("titular") or not n.get("fuente") or urlsplit(n.get("enlace","")).scheme != "https" or not urlsplit(n["enlace"]).hostname or clave_enlace(n["enlace"]) in vistos:
             continue
+        evento = clave_evento(n)
+        if evento in eventos:
+            print("[EVENT] Duplicado en esta ejecución:", n["titular"])
+            continue
+        eventos.add(evento)
         elegibles += 1
+        tipo = tipo_noticia(n)
+        print("[EVENT]", tipo, n["titular"])
         print("[APPROVAL] Evaluando:", n["titular"])
         candidatas = [] if orden == "AUTO CINEMA" or noticia_delicada(n) else buscar_recursos_noticia(n)[:12]
         candidatas = [f for f in candidatas if not re.search(r"\b(?:toyota|car|cars|license plate|number plate|matricula|barrio|neighborhood|neighbourhood|street|calle|press room|press conference room|sala de prensa|locker|vestuario)\b",normalizar_texto(f.get("titulo","")))]
         # Team search is not proof of an individual player's identity.
         candidatas = [f for f in candidatas if f.get("tipo_entidad") != "EQUIPO" or re.search(r"\b(stadium|estadio|camp nou|etihad|bernabeu|team photo|group photo|foto de equipo)\b",f.get("titulo",""),re.I)]
-        if fondo_cinema(n) and fondo_cinema(n) != "futbol":
+        if fondo_cinema(n) and tipo == "RESULTADO" and fondo_cinema(n) != "futbol":
             asset = Path(CINEMA[fondo_cinema(n)][2])
             candidatas.append({"tipo_imagen":"CINEMA_V1","imagen":asset.name,"asset_sha256":hashlib.sha256(asset.read_bytes()).hexdigest()})
         if orden == "PROPUESTAS":
@@ -224,7 +249,7 @@ def ejecutar():
                 if not ruta:
                     continue
                 componer_editorial(n,ruta,f,revision=orden=="PROPUESTAS").save(archivo,quality=94)
-            propuestas.append({"codigo":id_,"titular":n["titular"],"enlace":n["enlace"],"fuente":n["fuente"],"foto":f})
+            propuestas.append({"codigo":id_,"titular":n["titular"],"enlace":n["enlace"],"fuente":n["fuente"],"tipo_noticia":tipo,"foto":f})
             if orden == "PROPUESTAS":
                 print("[APPROVAL] APROBAR",id_,n["titular"])
                 continue
