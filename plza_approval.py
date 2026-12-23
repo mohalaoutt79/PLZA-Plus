@@ -195,7 +195,9 @@ def ejecutar():
         candidatas = [f for f in candidatas if f.get("tipo_entidad") != "EQUIPO" or re.search(r"\b(stadium|estadio|camp nou|etihad|bernabeu|team photo|group photo|foto de equipo)\b",f.get("titulo",""),re.I)]
         if fondo_cinema(n):
             asset = Path(CINEMA[fondo_cinema(n)][2])
-            candidatas.insert(0, {"tipo_imagen":"CINEMA_V1","imagen":asset.name,"asset_sha256":hashlib.sha256(asset.read_bytes()).hexdigest()})
+            candidatas.append({"tipo_imagen":"CINEMA_V1","imagen":asset.name,"asset_sha256":hashlib.sha256(asset.read_bytes()).hexdigest()})
+        if orden == "PROPUESTAS":
+            candidatas = [f for f in candidatas if f.get("evidencia_identidad") == "P18" and f.get("tipo_entidad") in ("PROTAGONISTA","NOMBRE_POR_VERIFICAR")] + [f for f in candidatas if f.get("tipo_imagen") == "CINEMA_V1"]
         inicio = len(propuestas)
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
