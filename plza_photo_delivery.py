@@ -10,7 +10,7 @@ from plza_lab import CANAL_LAB
 # Fixed review candidate from Alpha 5; no automatic selection.
 CANDIDATA = {
     "titulo": "Jonas Vingegaard - Vainqueur du Tour de France 2023.jpg",
-    "imagen": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Jonas_Vingegaard_-_Vainqueur_du_Tour_de_France_2023.jpg",
+    "imagen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Jonas_Vingegaard_-_Vainqueur_du_Tour_de_France_2023.jpg/1920px-Jonas_Vingegaard_-_Vainqueur_du_Tour_de_France_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "autor": "René Hourdry",
     "licencia": "CC BY-SA 4.0",
     "enlace_licencia": "https://creativecommons.org/licenses/by-sa/4.0",
