@@ -125,11 +125,24 @@ def ejecutar_produccion_plza(
                 prueba=True
             )
 
+            creditos = []
+            for slide in slides:
+                datos_slide = {**slide.get("noticia", {}), **slide}
+                credito = datos_slide.get("creditos_imagen")
+                if datos_slide.get("imagen_autorizada") is True and isinstance(credito, dict) and all(credito.get(k) for k in ("autor", "licencia", "enlace_licencia", "origen")):
+                    creditos.append({k: str(credito[k]) for k in ("autor", "licencia", "enlace_licencia", "origen")})
+            paquete["creditos_imagen"] = creditos
+
             payload = (
                 plza_engine.preparar_payload_discord_plza(
                     paquete
                 )
             )
+
+            import json
+            informe = Path(archivos[0]).parent / "paquete_revision.json"
+            informe.write_text(json.dumps({"paquete": paquete, "payload": payload}, ensure_ascii=False, indent=2), encoding="utf-8")
+            print("[BETA] Paquete de revision:", informe)
 
             paquetes.append({
                 "paquete": paquete,
