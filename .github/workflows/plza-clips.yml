@@ -1,11 +1,14 @@
 name: PLZA+ CLIPS
 on:
   workflow_dispatch:
+concurrency:
+  group: plza-laboratorio
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   clips:
-    if: github.ref == 'refs/heads/feature/editorial-v2'
+    if: github.ref == 'refs/heads/feature/editorial-v2' && github.run_attempt == 1
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,6 +17,10 @@ jobs:
           python-version: '3.13'
       - run: pip install requests feedparser
       - run: python plza_clips.py
+        env:
+          PLZA_CLIPS_MODE: TEST
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
       - uses: actions/upload-artifact@v4
         with:
           name: PLZA-Clips
