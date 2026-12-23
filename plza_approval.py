@@ -1,4 +1,5 @@
-import os, json, hashlib
+import os, json, hashlib, math, random, re
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 import requests
@@ -7,19 +8,61 @@ from plza_engine import recopilar_noticias
 from plza_media_intelligence import buscar_recursos_noticia
 from plza_renderer import componer_editorial
 from plza_images import descargar_imagen
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageColor
 from plza_media_intelligence import disciplina_noticia
 
 def grafica(n, revision):
     im = Image.new("RGB", (1080,1350), "#10151d")
     d = ImageDraw.Draw(im)
     deporte = disciplina_noticia(n) or "deportes"
-    color = {"futbol":"#D5FF40","motociclismo":"#FF554F","ciclismo":"#42D9E8","tenis":"#E9B84D","baloncesto":"#FF9354"}.get(deporte,"#D5FF40")
+    color = {"futbol":"#D5FF40","motociclismo":"#FF554F","ciclismo":"#42D9E8","tenis":"#E9B84D","baloncesto":"#FF9354","formula 1":"#FF554F","mma":"#BCA0FF"}.get(deporte,"#D5FF40")
     def font(t):
         return ImageFont.truetype("DejaVuSans-Bold.ttf", t)
-    for i in range(12):
-        d.ellipse((300+i*42,-280+i*42,1500-i*42,920-i*42),outline="#28333e",width=3)
-    d.polygon([(0,520),(1080,120),(1080,390),(0,790)],fill="#202c38")
+    rng = random.Random(hashlib.sha256(n["titular"].encode()).hexdigest())
+    variante = rng.randrange(5)
+    rgb = ImageColor.getrgb(color)
+    for y in range(780):
+        t = (1-y/780)*0.20
+        d.line((0,y,1080,y),fill=tuple(int(16*(1-t)+v*t) for v in rgb))
+    for i in range(18):
+        x = rng.randrange(-500,1300)
+        d.line((x,0,x+600,780),fill="#29343e",width=2)
+    cx, cy = 540 + (variante-2)*35, 405
+    if deporte == "formula 1":
+        # Stylized overhead racing car, not a depiction of a real vehicle.
+        for x in (cx-145,cx+85):
+            for y in (cy-150,cy+110):
+                d.rounded_rectangle((x,y,x+60,y+105),radius=15,fill="#080b10",outline="#89939e",width=4)
+        d.polygon([(cx-100,cy-210),(cx+100,cy-210),(cx+42,cy-120),(cx+80,cy+145),(cx+145,cy+190),(cx-145,cy+190),(cx-80,cy+145),(cx-42,cy-120)],fill=color)
+        d.ellipse((cx-38,cy-45,cx+38,cy+60),fill="#10151d")
+    elif deporte == "mma":
+        for rad in (245,205,170):
+            pts=[(cx+rad*math.cos(math.pi/8+i*math.pi/4),cy+rad*math.sin(math.pi/8+i*math.pi/4)) for i in range(8)]
+            d.polygon(pts,outline=color,width=7)
+        for i in range(-4,5):
+            d.line((cx+i*40,cy-130,cx+i*40,cy+130),fill="#394451",width=2)
+    elif deporte == "futbol":
+        d.rounded_rectangle((cx-365,cy-210,cx+365,cy+210),radius=8,outline=color,width=6)
+        d.line((cx,cy-210,cx,cy+210),fill=color,width=5)
+        d.ellipse((cx-85,cy-85,cx+85,cy+85),outline=color,width=5)
+        for x in (cx-365,cx+230):
+            d.rectangle((x,cy-110,x+135,cy+110),outline=color,width=5)
+    elif deporte == "ciclismo":
+        for x in (cx-170,cx+170):
+            d.ellipse((x-120,cy-30,x+120,cy+210),outline=color,width=10)
+        d.line([(cx-170,cy+90),(cx-55,cy-90),(cx+30,cy+90),(cx-170,cy+90),(cx+100,cy-90),(cx+170,cy+90)],fill=color,width=12)
+    elif deporte in ("tenis","baloncesto"):
+        d.ellipse((cx-200,cy-200,cx+200,cy+200),outline=color,width=12)
+        d.arc((cx-140,cy-200,cx+140,cy+200),90,270,fill=color,width=8)
+        d.arc((cx-140,cy-200,cx+140,cy+200),270,90,fill=color,width=8)
+        d.line((cx-200,cy,cx+200,cy),fill=color,width=8)
+    else:
+        for i in range(5):
+            d.ellipse((cx-210+i*30,cy-210+i*30,cx+210-i*30,cy+210-i*30),outline=color,width=4)
+    for y in range(560,790):
+        # Darken lower artwork to preserve headline contrast.
+        t=(y-560)/230
+        d.line((0,y,1080,y),fill=tuple(int(v*(1-t)+16*t) for v in (30,39,48)))
     d.rectangle((45,45,250,112),fill=color)
     d.text((58,49),"PLZA+",font=font(46),fill="#10151d")
     d.text((48,160),deporte.upper(),font=font(32),fill=color)
@@ -67,11 +110,16 @@ def ejecutar():
         elegibles += 1
         print("[APPROVAL] Evaluando:", n["titular"])
         candidatas = buscar_recursos_noticia(n)[:12]
-        candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V1"})
+        candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V2"})
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
                 break
-            propia = f.get("tipo_imagen") == "GRAFICA_PROPIA_V1"
+            propia = f.get("tipo_imagen") == "GRAFICA_PROPIA_V2"
+            if not propia:
+                years = [int(y) for y in re.findall(r"\\b(?:19|20)\\d{2}\\b", f.get("titulo",""))]
+                if years and max(years) < datetime.now().year - 8:
+                    print("[APPROVAL] Archivo antiguo:", f.get("titulo",""))
+                    continue
             if not propia and not valida(f):
                 print("[APPROVAL] Metadatos o licencia no admitidos:", f.get("titulo", ""))
                 continue
