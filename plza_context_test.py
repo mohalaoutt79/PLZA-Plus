@@ -28,4 +28,9 @@ assert tipo_noticia({"titular":"El Madrid estudia un fichaje"}) == "FICHAJE"
 assert tipo_noticia({"titular":"Estrella Roja - Baskonia, en directo"}) == "DIRECTO"
 assert clave_evento({"titular":"Estrella Roja - Baskonia, en directo"}) == clave_evento({"titular":"Estrella Roja-Baskonia, en vivo"})
 assert tipo_noticia({"titular":"¿Está dejando de ser intocable Nike?"}) == "MARCA"
-print("[REGRESSION] 18 comprobaciones superadas")
+padel = {"titular":"El método de M3, la academia que fabrica campeones","categorias":["Pádel"],"resumen":"LeBron James como ejemplo"}
+assert disciplina_noticia(padel) == "padel"
+assert not contexto_foto_valido(padel, {"titulo":"LeBron James NBA.jpg"})
+with patch("plza_media_intelligence.resolver_nombre", return_value=None):
+    assert not detectar_entidades(padel)
+print("[REGRESSION] 21 comprobaciones superadas")
