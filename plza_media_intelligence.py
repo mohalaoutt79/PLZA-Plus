@@ -141,12 +141,14 @@ DISCIPLINAS = {
     "motociclismo": r"\b(?:motogp|moto2|moto3|motocicl\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling)\b",
     "ciclismo": r"\b(?:ciclismo|cycling|cyclocross|ciclocross|ciclista|loenhout|felipe orts|nieuwenhuis)\b",
     "tenis": r"\b(?:tenis|tennis|wimbledon|alcaraz|djokovic)\b",
-    "baloncesto": r"\b(?:baloncesto|basketball|nba|acb|lakers)\b"
+    "baloncesto": r"\b(?:baloncesto|basketball|nba|acb|lakers|euroliga|euroleague|eurocup|liga endesa|valencia basket)\b"
 }
 
 def disciplina_noticia(noticia):
     for campo in ("titular", "categorias", "resumen"):
         texto = normalizar(noticia.get(campo, ""))
+        if re.search(r"\b(?:euroliga|euroleague|eurocup|liga endesa|valencia basket|baloncesto|basketball|nba|acb)\b", texto) and not re.search(r"\b(?:futbol|football|soccer|laliga|champions)\b", texto):
+            return "baloncesto"
         coincidencias = [d for d, patron in DISCIPLINAS.items() if re.search(patron, texto)]
         if len(coincidencias) == 1:
             return coincidencias[0]
@@ -233,6 +235,8 @@ def foto_relevante(entidad, recurso):
     nombre = normalizar(entidad["nombre"])
     titulo = normalizar(recurso.get("titulo", ""))
     if re.search(r"\b(?:comic|comics|manga|cosplay|salon del comic|book fair|comic con|chart|graph|diagram|infographic|statistics|ranking|logo|map|flag|grafico|diagrama|estadisticas|escudo|bandera|badge|museum|museo|monument|monumento|statue|estatua|railway|station|trophy cabinet|silverware|memorabilia|souvenir|locker|lockers|locker room|dressing room|changing room|vestuario|vestuarios|taquilla|taquillas|changing rooms|dressing rooms|umkleide|spind|spinde)\b", titulo):
+        return False
+    if re.search(r"\b(?:restaurant|restaurante|laboratory|laboratorio|gala|television|street|calle|neighborhood|neighbourhood|toyota|license plate|press room|press conference room|sala de prensa)\b", titulo):
         return False
     qid = entidad.get("qid")
     if qid and recurso.get("wikidata_id") == qid and recurso.get("metodo_busqueda") == "Wikidata P18":
