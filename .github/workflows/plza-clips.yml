@@ -4,7 +4,7 @@ on:
     inputs:
       modo:
         type: choice
-        options: [FEED, NATIVO, CLIP, CHECK]
+        options: [FEED, NATIVO, CLIP, CHECK, REGISTER]
         default: FEED
 concurrency:
   group: plza-laboratorio
@@ -47,8 +47,13 @@ jobs:
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: python plza_clips_check.py
+      - name: Registrar comando clip
+        if: inputs.modo == 'REGISTER'
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: python plza_clip_register.py
       - uses: actions/upload-artifact@v4
-        if: inputs.modo != 'CHECK'
+        if: inputs.modo != 'CHECK' && inputs.modo != 'REGISTER'
         with:
           name: PLZA-Clips
           path: cloud_preview/clips/
