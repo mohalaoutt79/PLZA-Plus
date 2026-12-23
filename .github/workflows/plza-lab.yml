@@ -27,6 +27,7 @@ jobs:
           curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-Medium.ttf -o BarlowCondensed-Medium.ttf
       - name: Enviar una noticia de prueba
         env:
+          PLZA_PHOTO_REVIEW: '1'
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
         run: python plza_lab.py
@@ -34,4 +35,6 @@ jobs:
         if: always()
         with:
           name: PLZA-Laboratorio
-          path: cloud_preview/laboratorio/
+          path: |
+            cloud_preview/laboratorio/
+            cloud_preview/revision_media/
