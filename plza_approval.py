@@ -12,9 +12,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageColor, ImageOps
 from plza_media_intelligence import disciplina_noticia
 
 def grafica_f1(n, revision):
-    ruta = Path("recursos/editorial/f1_01.png")
+    ruta = Path("f1_01.png")
     if not ruta.is_file():
-        raise RuntimeError("Falta recursos/editorial/f1_01.png")
+        raise RuntimeError("Falta f1_01.png")
     with Image.open(ruta) as original:
         im = ImageOps.fit(original.convert("RGB"), (1080,1350), method=Image.Resampling.LANCZOS)
     sombra = Image.new("RGBA", im.size)
@@ -50,7 +50,8 @@ def grafica_f1(n, revision):
     return im
 
 def grafica(n, revision):
-    if disciplina_noticia(n) == "formula 1" and Path("recursos/editorial/f1_01.png").is_file():
+    if disciplina_noticia(n) == "formula 1" and Path("f1_01.png").is_file():
+        print("[VISUAL] F1 cinematic asset: f1_01.png")
         return grafica_f1(n, revision)
     im = Image.new("RGB", (1080,1350), "#10151d")
     d = ImageDraw.Draw(im)
@@ -150,7 +151,7 @@ def ejecutar():
         elegibles += 1
         print("[APPROVAL] Evaluando:", n["titular"])
         candidatas = buscar_recursos_noticia(n)[:12]
-        candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V3" if disciplina_noticia(n) == "formula 1" and Path("recursos/editorial/f1_01.png").is_file() else "GRAFICA_PROPIA_V2"})
+        candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V3" if disciplina_noticia(n) == "formula 1" and Path("f1_01.png").is_file() else "GRAFICA_PROPIA_V2"})
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
                 break
