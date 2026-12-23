@@ -4,7 +4,7 @@ on:
     inputs:
       modo:
         type: choice
-        options: [FEED, NATIVO]
+        options: [FEED, NATIVO, CLIP]
         default: FEED
 concurrency:
   group: plza-laboratorio
@@ -28,7 +28,7 @@ jobs:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
       - name: Instalar FFmpeg
-        if: inputs.modo == 'NATIVO'
+        if: inputs.modo == 'NATIVO' || inputs.modo == 'CLIP'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Probar reproductor nativo
         if: inputs.modo == 'NATIVO'
@@ -36,6 +36,12 @@ jobs:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
         run: python plza_clips_native.py
+      - name: Publicar clip autorizado
+        if: inputs.modo == 'CLIP'
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
+        run: python plza_clips_publish.py
       - uses: actions/upload-artifact@v4
         with:
           name: PLZA-Clips
