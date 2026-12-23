@@ -1,0 +1,14 @@
+name: PLZA+ Diagnostico Cron
+on:
+  schedule:
+    - cron: '13,23,33,43,53,3 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  diagnostico:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verificar disparador
+        run: echo "Scheduler diagnostic OK" && date -u
