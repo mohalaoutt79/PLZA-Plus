@@ -98,6 +98,15 @@ def probar_inteligencia(busqueda_online=True):
 
     print("[TEST] Deteccion de entidades: 5/5")
 
+    for titular in (
+        "Los deseos de Laporta para 2027: otra Liga y la Champions",
+        "Chapecoense vuelve a competir",
+        "Jenni Hermoso habla de Luis Rubiales",
+    ):
+        entidades = detectar_entidades({"titular": titular})
+        print("[TEST DINAMICO]", titular, entidades)
+        if not entidades:
+            print("[TEST DINAMICO] No resuelto; pendiente de revision")
     if not busqueda_online:
 
         print("[TEST] Busqueda contextual aplazada")
