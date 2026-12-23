@@ -63,6 +63,42 @@ def grafica_cinema(n, revision, deporte):
     if revision: d.text((48,1300),"NO PUBLICAR · REVISIÓN",font=font(22),fill="#A12626")
     return im
 
+def grafica_foto(n, ruta, candidata, revision=True):
+    deporte = disciplina_noticia(n) or "deportes"
+    nombre, color, _ = CINEMA.get(deporte, ("DEPORTES","#142239",""))
+    with Image.open(ruta) as original:
+        im = Image.new("RGB",(1080,1350),"white")
+        foto = ImageOps.contain(original.convert("RGB"),(1080,850),Image.Resampling.LANCZOS)
+        im.paste(foto,((1080-foto.width)//2,(850-foto.height)//2))
+    def font(size):
+        p = Path("BarlowCondensed-ExtraBold.ttf")
+        return ImageFont.truetype(str(p) if p.is_file() else "DejaVuSans-Bold.ttf",size)
+    with Image.open("logo.png") as original_logo:
+        logo = original_logo.convert("RGBA")
+        logo.thumbnail((230,100),Image.Resampling.LANCZOS)
+        im.paste(logo,(48,42),logo)
+    d = ImageDraw.Draw(im)
+    d.rectangle((48,875,58,905),fill=color)
+    d.text((74,875),nombre+"  /  FOTO DE ARCHIVO",font=font(30),fill="#142239")
+    for size in range(88,19,-2):
+        f=font(size); lines=[]; line=""
+        for word in n["titular"].upper().split():
+            test=(line+" "+word).strip()
+            if line and d.textlength(test,font=f)>980:
+                lines.append(line); line=word
+            else: line=test
+        lines.append(line)
+        if len(lines)*(size+5)<=255 and all(d.textlength(x,font=f)<=980 for x in lines): break
+    else: raise RuntimeError("Titular no cabe")
+    for i,line in enumerate(lines):
+        d.text((48,920+i*(size+5)),line,font=f,fill="#142239")
+    d.line((48,1200,1032,1200),fill=color,width=3)
+    d.text((48,1215),n["fuente"][:65],font=font(24),fill="#142239")
+    credito = candidata["autor"]+" · "+candidata["licencia"]
+    d.text((48,1255),credito[:95],font=font(22),fill="#142239")
+    d.text((48,1300),"NO PUBLICAR · REVISIÓN" if revision else "PLZA+ · FOTO DE ARCHIVO",font=font(22),fill="#142239")
+    return im
+
 def normalizar_texto(t):
     return "".join(c for c in unicodedata.normalize("NFKD",t.lower()) if not unicodedata.combining(c))
 
@@ -229,6 +265,7 @@ def ejecutar():
         if orden == "PROPUESTAS" and not noticia_delicada(n):
             referencias.extend(referencias_originales(n))
             candidatas = buscar_evento(n) + candidatas
+            candidatas = [f for f in candidatas if not re.search(r"\b(?:monument|monumento|statue|estatua|plaza|square|street|calle|memorial|museum|museo|flag|bandera|logo)\b",normalizar_texto(f.get("titulo","")))]
         inicio = len(propuestas)
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
@@ -254,7 +291,7 @@ def ejecutar():
                 ruta = descargar_imagen(f["imagen"])
                 if not ruta:
                     continue
-                componer_editorial(n,ruta,f,revision=orden=="PROPUESTAS").save(archivo,quality=94)
+                grafica_foto(n,ruta,f,revision=orden=="PROPUESTAS").save(archivo,quality=94)
             propuestas.append({"codigo":id_,"titular":n["titular"],"enlace":n["enlace"],"fuente":n["fuente"],"tipo_noticia":tipo,"foto":f})
             if orden == "PROPUESTAS":
                 print("[APPROVAL] APROBAR",id_,n["titular"])
