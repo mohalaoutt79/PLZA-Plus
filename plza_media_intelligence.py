@@ -12,6 +12,8 @@ from plza_wikidata import buscar_fotografias_wikidata, obtener_categoria_commons
 
 PROTAGONISTAS = {
     "jenni hermoso": "Jennifer Hermoso",
+    "manu gonzalez": "Manu González",
+    "nieuwenhuis": "Joris Nieuwenhuis",
     "felipe orts": "Felipe Orts",
     "joris nieuwenhuis": "Joris Nieuwenhuis",
     "alex palou": "Alex Palou",
@@ -56,6 +58,7 @@ LUGARES = {
 
 EQUIPOS = {
     "real madrid": "Real Madrid football team",
+    "trackhouse": "Trackhouse Racing MotoGP",
     "manchester city": "Manchester City football team",
     "manchester united": "Manchester United football team",
     "barcelona": "FC Barcelona football team",
@@ -163,13 +166,6 @@ def detectar_entidades(noticia):
                     "nombre": consulta
                 })
 
-    # Contexto secundario: solo nombres del catalogo, si el titular no identifica a nadie.
-    if not entidades:
-        for alias, consulta in PROTAGONISTAS.items():
-            if re.search(r"\b" + re.escape(alias) + r"\b", normalizar(resumen)):
-                entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": consulta})
-                if len(entidades) >= 2:
-                    break
     # Nombres propios del titular: hipótesis, nunca identidad confirmada.
     original = str(noticia.get("titular", ""))
     conocidos = {normalizar(e["nombre"]) for e in entidades}
@@ -182,7 +178,7 @@ def detectar_entidades(noticia):
                 conocidos.add(normalizar(etiqueta))
             else:
                 print("[ENTITY] Nombre completo no resuelto:", nombre)
-                entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": nombre})
+                # No buscar homonimos sin una entidad deportiva resuelta.
             conocidos.add(normalizar(nombre))
     # Apellidos y nombres de clubes no presentes en el catálogo.
     if not entidades or not any(e["tipo"] == "PROTAGONISTA" or e.get("qid") for e in entidades):
@@ -202,6 +198,12 @@ def detectar_entidades(noticia):
                 conocidos.add(normalizar(nombre))
                 if len(entidades) >= 2:
                     break
+    if not entidades:
+        for alias, consulta in PROTAGONISTAS.items():
+            if re.search(r"\b" + re.escape(alias) + r"\b", normalizar(resumen)):
+                entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": consulta})
+                if len(entidades) >= 2:
+                    break
     unicas = list({e.get("qid") or normalizar(e["nombre"]): e for e in entidades}.values())
     return sorted(unicas, key=lambda e: (e["tipo"] == "PROTAGONISTA", bool(e.get("qid"))), reverse=True)
 
@@ -209,7 +211,7 @@ def detectar_entidades(noticia):
 def foto_relevante(entidad, recurso):
     nombre = normalizar(entidad["nombre"])
     titulo = normalizar(recurso.get("titulo", ""))
-    if re.search(r"\b(?:chart|graph|diagram|infographic|statistics|ranking|logo|map|flag|grafico|diagrama|estadisticas|escudo|bandera|badge|museum|museo|monument|monumento|statue|estatua|railway|station|trophy cabinet|silverware|memorabilia|souvenir)\b", titulo):
+    if re.search(r"\b(?:comic|comics|manga|cosplay|salon del comic|book fair|comic con|chart|graph|diagram|infographic|statistics|ranking|logo|map|flag|grafico|diagrama|estadisticas|escudo|bandera|badge|museum|museo|monument|monumento|statue|estatua|railway|station|trophy cabinet|silverware|memorabilia|souvenir)\b", titulo):
         return False
     qid = entidad.get("qid")
     if qid and recurso.get("wikidata_id") == qid and recurso.get("metodo_busqueda") == "Wikidata P18":
@@ -220,6 +222,15 @@ def foto_relevante(entidad, recurso):
     genericas = {"football", "team", "basketball", "stadium", "tennis", "courts", "formula", "one", "fc", "cf", "rcd"}
     palabras = [p for p in palabras if p not in genericas]
     return bool(palabras) and all(re.search(r"\b" + re.escape(p) + r"\b", titulo) for p in palabras)
+
+
+def contexto_foto_valido(noticia, recurso):
+    texto = normalizar(" ".join(str(noticia.get(k, "")) for k in ("titular", "resumen", "categorias")))
+    foto = normalizar(" ".join(str(recurso.get(k, "")) for k in ("titulo", "descripcion", "categorias")))
+    motor = r"\b(?:motogp|moto2|moto3|motocicl\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling)\b"
+    if re.search(motor, texto):
+        return bool(re.search(motor + r"|\b(?:estoril|grand prix|racing|motorrad)\b", foto))
+    return True
 
 
 def buscar_recursos_noticia(noticia):
@@ -241,6 +252,10 @@ def buscar_recursos_noticia(noticia):
     for entidad in entidades[:3]:
 
         consulta = entidad["nombre"]
+        if entidad["tipo"] == "PROTAGONISTA" and not entidad.get("qid"):
+            resuelto = resolver_nombre(consulta, titular)
+            if resuelto:
+                entidad = dict(entidad, qid=resuelto[0])
 
         print(
             "[INTELLIGENCE]",
@@ -298,6 +313,9 @@ def buscar_recursos_noticia(noticia):
             if re.search(r"\b(?:trophy|trofeo|building|edificio|entrance|exterior|scarf|shirt|camiseta)\b", titulo_foto):
                 recurso["puntuacion"] -= 25
             umbral = 24 if entidad["tipo"] in ("EQUIPO", "LUGAR") else 35
+            if not contexto_foto_valido(noticia, recurso):
+                print("[CONTEXT] Rechazada:", recurso.get("titulo", ""))
+                continue
             if not foto_relevante(entidad, recurso):
                 print("[RELEVANCE] Rechazada por identidad:", recurso.get("titulo", ""))
                 continue
