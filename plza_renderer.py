@@ -13,7 +13,7 @@ def componer_editorial(datos, ruta, candidata, revision=True):
     import textwrap
     from plza_framing import encuadrar
     with Image.open(ruta) as im:
-        editorial = encuadrar(im, size=(1080,1350), zona=(0,90,1080,1000)).convert("RGB")
+        editorial = encuadrar(im, size=(1080,1350), zona=(0,45,1080,1045)).convert("RGB")
     sombra = Image.new("RGBA", editorial.size)
     sd = ImageDraw.Draw(sombra)
     for y in range(1350):
@@ -23,7 +23,7 @@ def componer_editorial(datos, ruta, candidata, revision=True):
     lapiz = ImageDraw.Draw(editorial)
     def fuente(tamano):
         try:
-            for ruta_fuente in ("DejaVuSansCondensed-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", "DejaVuSans-Bold.ttf"):
+            for ruta_fuente in ("BarlowCondensed-ExtraBold.ttf", "DejaVuSansCondensed-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", "DejaVuSans-Bold.ttf"):
                 try:
                     return ImageFont.truetype(ruta_fuente, tamano)
                 except OSError:
@@ -32,14 +32,17 @@ def componer_editorial(datos, ruta, candidata, revision=True):
         except OSError:
             return ImageFont.load_default(size=tamano)
     import unicodedata
-    contexto = " ".join(str(datos.get(k, "")) for k in ("categoria", "deporte", "titular"))
+    contexto = " ".join(str(datos.get(k, "")) for k in ("categoria", "categorias", "deporte", "titular", "resumen"))
     contexto = "".join(x for x in unicodedata.normalize("NFD", contexto.lower()) if not unicodedata.combining(x))
     categoria, acento = "DEPORTES", "#D5FF40"
     for nombre, color, claves in (
+        ("CICLOCROSS", "#D5FF40", ("ciclocross", "cyclocross", "felipe orts", "loenhout")),
+        ("CICLISMO", "#D5FF40", ("ciclismo", "cycling", "ciclista", "pogacar", "vingegaard")),
+        ("GOLF", "#D5FF40", ("golf", "mcilroy", "jon rahm")),
         ("FUTBOL", "#D5FF40", ("futbol", "manchester united", "maradona", "jenni hermoso", "chapecoense", "rubiales")),
         ("BALONCESTO", "#FFAA52", ("baloncesto", "nba", "campazzo", "acb")),
         ("TENIS", "#D5FF40", ("tenis", "wimbledon", "alcaraz")),
-        ("MOTOR", "#FF6262", ("formula 1", "motogp", "fernando alonso")),
+        ("MOTOR", "#FF6262", ("formula 1", "motogp", "fernando alonso", "indycar", "alex palou")),
     ):
         if any(k in contexto for k in claves):
             categoria, acento = nombre, color
@@ -53,6 +56,9 @@ def componer_editorial(datos, ruta, candidata, revision=True):
     lapiz.rectangle((35,850,45,905), fill=acento)
     lapiz.text((57,850), categoria, font=fuente(32), fill=acento)
     lapiz.text((57,889), "FOTO DE ARCHIVO", font=fuente(19), fill="white")
+    medio = str(datos.get("fuente", "")).strip()
+    if medio:
+        lapiz.text((35, 1178), "FUENTE: " + medio[:65].upper(), font=fuente(22), fill="#CCCCCC")
     lapiz.line((35,1210,1045,1210), fill=acento, width=3)
     for tamano in range(82, 11, -2):
         f = fuente(tamano)
