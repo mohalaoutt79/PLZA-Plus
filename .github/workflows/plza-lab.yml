@@ -25,6 +25,8 @@ jobs:
         run: |
           curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.ttf -o BarlowCondensed-ExtraBold.ttf
           curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-Medium.ttf -o BarlowCondensed-Medium.ttf
+      - name: Validar regresiones de contexto
+        run: python plza_context_test.py
       - name: Enviar una noticia de prueba
         env:
           PLZA_PHOTO_REVIEW: '1'
