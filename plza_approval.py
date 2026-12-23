@@ -8,10 +8,50 @@ from plza_engine import recopilar_noticias
 from plza_media_intelligence import buscar_recursos_noticia
 from plza_renderer import componer_editorial
 from plza_images import descargar_imagen
-from PIL import Image, ImageDraw, ImageFont, ImageColor
+from PIL import Image, ImageDraw, ImageFont, ImageColor, ImageOps
 from plza_media_intelligence import disciplina_noticia
 
+def grafica_f1(n, revision):
+    ruta = Path("recursos/editorial/f1_01.png")
+    if not ruta.is_file():
+        raise RuntimeError("Falta recursos/editorial/f1_01.png")
+    with Image.open(ruta) as original:
+        im = ImageOps.fit(original.convert("RGB"), (1080,1350), method=Image.Resampling.LANCZOS)
+    sombra = Image.new("RGBA", im.size)
+    sd = ImageDraw.Draw(sombra)
+    for y in range(690,1350):
+        sd.line((0,y,1080,y), fill=(8,8,12,int(225*((y-690)/660)**0.8)))
+    im = Image.alpha_composite(im.convert("RGBA"), sombra).convert("RGB")
+    d = ImageDraw.Draw(im)
+    def font(size):
+        for p in (Path("fonts/BarlowCondensed-ExtraBold.ttf"), Path("assets/fonts/BarlowCondensed-ExtraBold.ttf")):
+            if p.is_file():
+                return ImageFont.truetype(str(p),size)
+        return ImageFont.truetype("DejaVuSans-Bold.ttf",size)
+    d.text((48,45),"PLZA+",font=font(64),fill="white",stroke_width=1,stroke_fill="#101015")
+    d.rectangle((48,815,58,855),fill="#FF3838")
+    d.text((74,815),"FÓRMULA 1  /  ACTUALIDAD",font=font(30),fill="white")
+    for size in range(90,39,-2):
+        f=font(size); lines=[]; line=""
+        for word in n["titular"].upper().split():
+            test=(line+" "+word).strip()
+            if line and d.textlength(test,font=f)>980:
+                lines.append(line); line=word
+            else: line=test
+        lines.append(line)
+        if len(lines)*(size+5)<=310 and all(d.textlength(x,font=f)<=980 for x in lines): break
+    else: raise RuntimeError("Titular F1 no cabe")
+    for i,line in enumerate(lines):
+        d.text((48,875+i*(size+5)),line,font=f,fill="white",stroke_width=1,stroke_fill="#111116")
+    d.line((48,1200,1032,1200),fill="#FF3838",width=3)
+    d.text((48,1215),n["fuente"][:65],font=font(24),fill="white")
+    d.text((48,1260),"ILUSTRACIÓN EDITORIAL GENERADA CON IA",font=font(23),fill="white")
+    if revision: d.text((48,1300),"NO PUBLICAR · REVISIÓN",font=font(22),fill="#FF7777")
+    return im
+
 def grafica(n, revision):
+    if disciplina_noticia(n) == "formula 1" and Path("recursos/editorial/f1_01.png").is_file():
+        return grafica_f1(n, revision)
     im = Image.new("RGB", (1080,1350), "#10151d")
     d = ImageDraw.Draw(im)
     deporte = disciplina_noticia(n) or "deportes"
@@ -110,13 +150,13 @@ def ejecutar():
         elegibles += 1
         print("[APPROVAL] Evaluando:", n["titular"])
         candidatas = buscar_recursos_noticia(n)[:12]
-        candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V2"})
+        candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V3" if disciplina_noticia(n) == "formula 1" and Path("recursos/editorial/f1_01.png").is_file() else "GRAFICA_PROPIA_V2"})
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
                 break
-            propia = f.get("tipo_imagen") == "GRAFICA_PROPIA_V2"
+            propia = f.get("tipo_imagen") in ("GRAFICA_PROPIA_V2","GRAFICA_PROPIA_V3")
             if not propia:
-                years = [int(y) for y in re.findall(r"\\b(?:19|20)\\d{2}\\b", f.get("titulo",""))]
+                years = [int(y) for y in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", f.get("titulo",""))]
                 if years and max(years) < datetime.now().year - 8:
                     print("[APPROVAL] Archivo antiguo:", f.get("titulo",""))
                     continue
@@ -141,7 +181,7 @@ def ejecutar():
             if clave_enlace(n["enlace"]) in historial_lab(token):
                 raise RuntimeError("Noticia ya publicada")
             if propia:
-                payload = {"content":"Fuente: "+n["fuente"]+" · Diseño propio PLZA+","flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]}]}]}
+                payload = {"content":"Fuente: "+n["fuente"]+(" · Ilustración editorial generada con IA" if f.get("tipo_imagen") == "GRAFICA_PROPIA_V3" else " · Diseño propio PLZA+"),"flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]}]}]}
             else:
                 payload = {"content":"Fuente: "+n["fuente"]+" · Foto: "+f["autor"]+" · "+f["licencia"]+" · Adaptación gráfica bajo la misma licencia.","flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]},{"type":2,"style":5,"label":"Créditos","url":f["origen"]},{"type":2,"style":5,"label":"Licencia","url":f["enlace_licencia"]}]}]}
             with archivo.open("rb") as a:
