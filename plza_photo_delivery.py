@@ -36,6 +36,7 @@ def ejecutar():
     base = f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages"
     headers = {"Authorization": f"Bot {token}"}
     antes = None
+    destino = None
     for _ in range(10):
         params = {"limit": 100}
         if antes:
@@ -43,17 +44,31 @@ def ejecutar():
         r = requests.get(base, headers=headers, params=params, timeout=30, allow_redirects=False)
         r.raise_for_status()
         mensajes = r.json()
-        if any(m.get("content", "").startswith(marca) for m in mensajes):
-            print("[PHOTO DELIVERY] Prueba ya publicada")
-            return
+        destino = next((m for m in mensajes if m.get("content", "").startswith(marca)), None)
+        if destino:
+            break
         if len(mensajes) < 100:
             break
         antes = mensajes[-1]["id"]
     else:
         raise RuntimeError("Historial no verificable")
-    payload = {"content": marca + "\nFoto de archivo: René Hourdry · CC BY-SA 4.0. Adaptación: encuadre, texto y degradado; tarjeta adaptada bajo CC BY-SA 4.0.\n" + CANDIDATA["origen"] + "\n" + CANDIDATA["enlace_licencia"], "allowed_mentions":{"parse":[]}, "flags":4, "nonce":hashlib.sha256(marca.encode()).hexdigest()[:25], "enforce_nonce":True}
-    with archivo.open("rb") as f:
-        r = requests.post(base, headers=headers, data={"payload_json":json.dumps(payload)}, files={"files[0]":("editorial.jpg",f,"image/jpeg")}, timeout=(10,60), allow_redirects=False)
+    if not destino:
+        print("[PHOTO DELIVERY] No se encontro la prueba original; no se publica duplicado")
+        return
+    identidad = requests.get("https://discord.com/api/v10/users/@me", headers=headers, timeout=15, allow_redirects=False)
+    identidad.raise_for_status()
+    if destino.get("author", {}).get("id") != identidad.json().get("id"):
+        raise RuntimeError("El mensaje no pertenece al bot")
+    payload = {
+        "content": "Foto: René Hourdry · [CC BY-SA 4.0](<" + CANDIDATA["enlace_licencia"] + ">) · Adaptación gráfica bajo la misma licencia.",
+        "components": [{"type": 1, "components": [
+            {"type": 2, "style": 5, "label": "Créditos", "url": CANDIDATA["origen"]},
+            {"type": 2, "style": 5, "label": "Licencia", "url": CANDIDATA["enlace_licencia"]}
+        ]}],
+        "allowed_mentions": {"parse": []},
+        "flags": 4
+    }
+    r = requests.patch(base + "/" + destino["id"], headers=headers, json=payload, timeout=30, allow_redirects=False)
     if r.status_code not in (200,201):
         raise RuntimeError(f"Discord HTTP {r.status_code}")
     m = r.json()
