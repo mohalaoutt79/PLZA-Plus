@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   laboratorio:
-    if: github.ref == 'refs/heads/feature/editorial-v2' && inputs.confirmar == 'LAB' && github.run_attempt == 1
+    if: github.ref == 'refs/heads/feature/editorial-v2' && (inputs.confirmar == 'LAB' || inputs.confirmar == 'APROBAR VINGEGAARD') && github.run_attempt == 1
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,11 +28,19 @@ jobs:
       - name: Validar regresiones de contexto
         run: python plza_context_test.py
       - name: Enviar una noticia de prueba
+        if: inputs.confirmar == 'LAB'
         env:
           PLZA_PHOTO_REVIEW: '1'
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
         run: python plza_lab.py
+      - name: Enviar editorial aprobada
+        if: inputs.confirmar == 'APROBAR VINGEGAARD'
+        env:
+          PLZA_APPROVAL: ${{ inputs.confirmar }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
+        run: python plza_photo_delivery.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -40,3 +48,4 @@ jobs:
           path: |
             cloud_preview/laboratorio/
             cloud_preview/revision_media/
+            cloud_preview/photo_delivery/
