@@ -187,15 +187,6 @@ def ejecutar():
     carpeta.mkdir(parents=True, exist_ok=True)
     propuestas = []
     pendientes = []
-    if orden == "PROPUESTAS" and Path("f1_01.png").is_file():
-        muestra = {"titular":"Así se prepara un monoplaza para una carrera bajo la lluvia","fuente":"Muestra de composición"}
-        grafica_cinema(muestra, True, "formula 1").save(carpeta/"demo_f1.jpg",quality=95)
-        print("[VISUAL] Demo F1 generada; no publicable")
-    if orden == "PROPUESTAS":
-        for deporte, (nombre, color, archivo) in CINEMA.items():
-            if deporte != "formula 1" and Path(archivo).is_file():
-                grafica_cinema({"titular":nombre+": la emoción de una nueva jornada","fuente":"Muestra de composición"},True,deporte).save(carpeta/("demo_"+deporte+".jpg"),quality=94)
-                print("[VISUAL] Demo",deporte)
     noticias = recopilar_noticias()
     print("[APPROVAL] Noticias RSS:", len(noticias), "Enlaces previos:", len(vistos))
     elegibles = 0
@@ -216,13 +207,12 @@ def ejecutar():
         print("[APPROVAL] Evaluando:", n["titular"])
         candidatas = [] if orden == "AUTO CINEMA" or noticia_delicada(n) else buscar_recursos_noticia(n)[:12]
         candidatas = [f for f in candidatas if not re.search(r"\b(?:toyota|car|cars|license plate|number plate|matricula|barrio|neighborhood|neighbourhood|street|calle|press room|press conference room|sala de prensa|locker|vestuario)\b",normalizar_texto(f.get("titulo","")))]
-        # Team search is not proof of an individual player's identity.
-        candidatas = [f for f in candidatas if f.get("tipo_entidad") != "EQUIPO" or re.search(r"\b(stadium|estadio|camp nou|etihad|bernabeu|team photo|group photo|foto de equipo)\b",f.get("titulo",""),re.I)]
-        if fondo_cinema(n) and tipo == "RESULTADO" and fondo_cinema(n) != "futbol":
-            asset = Path(CINEMA[fondo_cinema(n)][2])
-            candidatas.append({"tipo_imagen":"CINEMA_V1","imagen":asset.name,"asset_sha256":hashlib.sha256(asset.read_bytes()).hexdigest()})
-        if orden == "PROPUESTAS":
-            candidatas = [f for f in candidatas if f.get("evidencia_identidad") == "P18" and f.get("tipo_entidad") in ("PROTAGONISTA","NOMBRE_POR_VERIFICAR")] + [f for f in candidatas if f.get("tipo_imagen") == "CINEMA_V1"]
+        # Only real photographs of named protagonists, for human review.
+        # An RSS image URL alone does not establish reuse rights.
+        candidatas = [f for f in candidatas if f.get("tipo_entidad") in ("PROTAGONISTA","NOMBRE_POR_VERIFICAR") and f.get("evidencia_identidad") in ("P18","METADATOS_TITULO")]
+        candidatas.sort(key=lambda f: (f.get("imagen") == n.get("imagen"), f.get("evidencia_identidad") == "P18", f.get("puntuacion",0)), reverse=True)
+        if orden == "AUTO CINEMA":
+            candidatas = []
         inicio = len(propuestas)
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
