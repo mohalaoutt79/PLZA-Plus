@@ -189,7 +189,7 @@ def ejecutar():
             continue
         elegibles += 1
         print("[APPROVAL] Evaluando:", n["titular"])
-        candidatas = [] if noticia_delicada(n) else buscar_recursos_noticia(n)[:12]
+        candidatas = [] if orden == "AUTO CINEMA" or noticia_delicada(n) else buscar_recursos_noticia(n)[:12]
         candidatas = [f for f in candidatas if not re.search(r"\b(?:toyota|car|cars|license plate|number plate|matricula|barrio|neighborhood|neighbourhood|street|calle|press room|press conference room|sala de prensa|locker|vestuario)\b",normalizar_texto(f.get("titulo","")))]
         # Team search is not proof of an individual player's identity.
         candidatas = [f for f in candidatas if f.get("tipo_entidad") != "EQUIPO" or re.search(r"\b(stadium|estadio|camp nou|etihad|bernabeu|team photo|group photo|foto de equipo)\b",f.get("titulo",""),re.I)]
@@ -212,7 +212,7 @@ def ejecutar():
                 print("[APPROVAL] Metadatos o licencia no admitidos:", f.get("titulo", ""))
                 continue
             id_ = codigo(n,f)
-            if orden != "PROPUESTAS" and orden != "APROBAR " + id_:
+            if orden not in ("PROPUESTAS", "AUTO CINEMA") and orden != "APROBAR " + id_:
                 continue
             archivo = carpeta / (id_ + ".jpg")
             if propia:
@@ -240,6 +240,13 @@ def ejecutar():
             if m.get("channel_id") != CANAL_LAB or not m.get("attachments") or not m.get("id"):
                 raise RuntimeError("Respuesta inesperada")
             print("[APPROVAL] Publicada:",m["id"])
+            from urllib.parse import quote
+            for emoji in ("🩷", "🔁"):
+                try:
+                    rr = requests.put(f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages/{m['id']}/reactions/{quote(emoji,safe='')}/@me",headers={"Authorization":f"Bot {token}"},timeout=15,allow_redirects=False)
+                    print("[SOCIAL]",emoji,rr.status_code)
+                except requests.RequestException:
+                    print("[SOCIAL] Reaccion no disponible")
             return
         if len(propuestas) == inicio:
             pendientes.append({"titular":n["titular"],"enlace":n["enlace"],"motivo":"Sin propuesta visual apta"})
@@ -248,6 +255,9 @@ def ejecutar():
     (carpeta/"pendientes.json").write_text(json.dumps(pendientes,ensure_ascii=False,indent=2),encoding="utf-8")
     print("[QUALITY] Pendientes:",len(pendientes))
     (carpeta/"propuestas.json").write_text(json.dumps(propuestas,ensure_ascii=False,indent=2),encoding="utf-8")
+    if orden == "AUTO CINEMA":
+        print("[AUTO] Sin noticia apta; no se publica")
+        return
     if orden != "PROPUESTAS":
         raise RuntimeError("Propuesta no disponible o modificada; generar otra revision")
     print("[APPROVAL] Propuestas:",len(propuestas), "Noticias elegibles evaluadas:", elegibles)
