@@ -80,7 +80,7 @@ def normalizar(texto):
 
 
 @lru_cache(maxsize=128)
-def resolver_nombre(nombre):
+def resolver_nombre(nombre, contexto=""):
     # La coincidencia textual y el contexto deportivo son requisitos,
     # no una confirmación de identidad.
     try:
@@ -94,10 +94,18 @@ def resolver_nombre(nombre):
             descripcion = normalizar(item.get("description", ""))
             if not re.search(r"\b" + re.escape(normalizar(nombre)) + r"\b", normalizar(etiqueta)):
                 continue
-            if not any(k in descripcion for k in ("futbol", "deport", "baloncesto", "tenista", "ciclista", "piloto", "entrenador", "football", "basketball", "sport", "presidente del", "tennis", "motocicl")):
+            print("[ENTITY] Candidato:", item.get("id"), etiqueta, descripcion)
+            if not any(k in descripcion for k in ("futbol", "deport", "baloncesto", "tenista", "ciclista", "piloto", "entrenador", "football", "basketball", "sport", "presidente del", "tennis", "motocicl", "barcelona", "club de futbol", "football club")):
                 continue
-            validos.append(etiqueta)
-        return validos[0] if len(set(validos)) == 1 else None
+            puntos = 1
+            if any(k in contexto for k in ("liga", "champions", "futbol", "barca")) and any(k in descripcion for k in ("futbol", "football", "barcelona")):
+                puntos += 3
+            validos.append((puntos, item.get("id"), etiqueta))
+        validos.sort(reverse=True)
+        if validos and (len(validos) == 1 or validos[0][0] > validos[1][0]):
+            return validos[0][1], validos[0][2]
+        print("[ENTITY] Sin coincidencia unica:", nombre)
+        return None
     except Exception as error:
         print("[INTELLIGENCE] Wikidata dinamico:", type(error).__name__)
         return None
@@ -136,7 +144,7 @@ def detectar_entidades(noticia):
     original = str(noticia.get("titular", ""))
     conocidos = {normalizar(e["nombre"]) for e in entidades}
     for nombre in re.findall(r"\b[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+(?:[ -][A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+){1,2}\b", original):
-        if normalizar(nombre) not in conocidos and not any(normalizar(nombre) in normalizar(e["nombre"]) for e in entidades):
+        if normalizar(nombre) not in PROTAGONISTAS and normalizar(nombre) not in conocidos and not any(normalizar(nombre) in normalizar(e["nombre"]) for e in entidades):
             entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": nombre})
             conocidos.add(normalizar(nombre))
     # Apellidos y nombres de clubes no presentes en el catálogo.
@@ -146,13 +154,16 @@ def detectar_entidades(noticia):
         for palabra in list(dict.fromkeys(palabras))[:5]:
             if normalizar(palabra) in excluir:
                 continue
-            nombre = resolver_nombre(palabra)
+            resultado = resolver_nombre(palabra, titular)
+            if not resultado:
+                continue
+            qid, nombre = resultado
             if nombre and normalizar(nombre) not in conocidos:
-                entidades.append({"tipo":"NOMBRE_POR_VERIFICAR","nombre":nombre})
+                entidades.append({"tipo":"NOMBRE_POR_VERIFICAR","nombre":nombre,"qid":qid})
                 conocidos.add(normalizar(nombre))
                 if len(entidades) >= 2:
                     break
-    return list({normalizar(e["nombre"]): e for e in entidades}.values())
+    return list({e.get("qid") or normalizar(e["nombre"]): e for e in entidades}.values())
 
 
 def buscar_recursos_noticia(noticia):
@@ -186,6 +197,7 @@ def buscar_recursos_noticia(noticia):
             recurso = dict(recurso)
 
             recurso["consulta"] = consulta
+            recurso["qid_sugerido"] = entidad.get("qid")
             recurso.setdefault("entidad", consulta)
             recurso["tipo_imagen"] = "ARCHIVO"
             recurso["revision_pendiente"] = True
@@ -211,7 +223,10 @@ if __name__ == "__main__":
         "Fernando Alonso consigue un podio",
         "Alcaraz conquista Wimbledon",
         "Doncic lidera la victoria de los Lakers",
-        "El Bernabeu acogera una final"
+        "El Bernabeu acogera una final",
+        "Los deseos de Laporta para 2027: otra Liga y la Champions",
+        "Chapecoense vuelve a competir",
+        "Jenni Hermoso habla de Luis Rubiales"
     ]
 
     for titular in pruebas:
