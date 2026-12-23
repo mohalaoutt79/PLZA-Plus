@@ -12,6 +12,9 @@ from plza_wikidata import buscar_fotografias_wikidata, obtener_categoria_commons
 
 PROTAGONISTAS = {
     "jenni hermoso": "Jennifer Hermoso",
+    "felipe orts": "Felipe Orts",
+    "joris nieuwenhuis": "Joris Nieuwenhuis",
+    "alex palou": "Alex Palou",
     "mcilroy": "Rory McIlroy",
     "maradona": "Diego Maradona",
     "sergio scariolo": "Sergio Scariolo",
@@ -53,6 +56,7 @@ LUGARES = {
 
 EQUIPOS = {
     "real madrid": "Real Madrid football team",
+    "manchester city": "Manchester City football team",
     "manchester united": "Manchester United football team",
     "barcelona": "FC Barcelona football team",
     "barca": "FC Barcelona football team",
@@ -270,6 +274,8 @@ def buscar_recursos_noticia(noticia):
             recurso["revision_pendiente"] = True
 
             recurso["tipo_entidad"] = entidad["tipo"]
+            recurso["identidad_verificada"] = False
+            recurso["evidencia_identidad"] = ("P18" if entidad.get("qid") and recurso.get("wikidata_id") == entidad["qid"] and recurso.get("metodo_busqueda") == "Wikidata P18" else "CATEGORIA" if entidad.get("qid") and recurso.get("categoria_qid") == entidad["qid"] else "METADATOS_TITULO")
             ancho, alto = recurso.get("ancho", 0), recurso.get("alto", 0)
             recurso["puntuacion"] = (40 if recurso.get("metodo_busqueda") == "Wikidata P18" else 0) + (20 if entidad["tipo"] == "PROTAGONISTA" else 0) + (min(20, int(min(ancho, alto)/60)) if ancho and alto else 0)
             if ancho and alto:
