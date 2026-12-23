@@ -107,6 +107,8 @@ def resolver_nombre(nombre, contexto=""):
             descripcion = normalizar(item.get("description", ""))
             if not re.search(r"\b" + re.escape(normalizar(nombre)) + r"\b", normalizar(etiqueta)):
                 continue
+            if any(k in descripcion for k in ("desambiguacion", "disambiguation", "wikimedia category", "categoria de wikimedia")):
+                continue
             print("[ENTITY] Candidato:", item.get("id"), etiqueta, descripcion)
             if not any(k in descripcion for k in ("futbol", "deport", "baloncesto", "tenista", "ciclista", "piloto", "entrenador", "football", "basketball", "sport", "presidente del", "tennis", "motocicl", "barcelona", "club de futbol", "football club")):
                 continue
@@ -130,6 +132,8 @@ def detectar_entidades(noticia):
         noticia.get("titular", "")
     )
 
+    resumen = re.sub(r"<[^>]*>", " ", str(noticia.get("resumen", "")))[:1500]
+    contexto = normalizar(titular + " " + resumen + " " + str(noticia.get("categorias", "")))
     entidades = []
 
     grupos = [
@@ -155,12 +159,19 @@ def detectar_entidades(noticia):
                     "nombre": consulta
                 })
 
+    # Contexto secundario: solo nombres del catalogo, si el titular no identifica a nadie.
+    if not entidades:
+        for alias, consulta in PROTAGONISTAS.items():
+            if re.search(r"\b" + re.escape(alias) + r"\b", normalizar(resumen)):
+                entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": consulta})
+                if len(entidades) >= 2:
+                    break
     # Nombres propios del titular: hipótesis, nunca identidad confirmada.
     original = str(noticia.get("titular", ""))
     conocidos = {normalizar(e["nombre"]) for e in entidades}
     for nombre in re.findall(r"\b[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+(?:[ -][A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+){1,2}\b", original):
         if normalizar(nombre) not in PROTAGONISTAS and normalizar(nombre) not in conocidos and not any(normalizar(nombre) in normalizar(e["nombre"]) for e in entidades):
-            resuelto = resolver_nombre(nombre, titular)
+            resuelto = resolver_nombre(nombre, contexto)
             if resuelto:
                 qid, etiqueta = resuelto
                 entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": etiqueta, "qid": qid})
@@ -178,7 +189,7 @@ def detectar_entidades(noticia):
                 continue
             if any(re.search(r"\b" + re.escape(normalizar(palabra)) + r"\b", normalizar(e["nombre"])) for e in entidades):
                 continue
-            resultado = resolver_nombre(palabra, titular)
+            resultado = resolver_nombre(palabra, contexto)
             if not resultado:
                 continue
             qid, nombre = resultado
