@@ -108,7 +108,7 @@ def resolver_nombre(nombre, contexto=""):
             print("[ENTITY] Candidato:", item.get("id"), etiqueta, descripcion)
             if not any(k in descripcion for k in ("futbol", "deport", "baloncesto", "tenista", "ciclista", "piloto", "entrenador", "football", "basketball", "sport", "presidente del", "tennis", "motocicl", "barcelona", "club de futbol", "football club")):
                 continue
-            puntos = 1
+            puntos = 5 if normalizar(etiqueta) == normalizar(nombre) else 1
             if any(k in contexto for k in ("liga", "champions", "futbol", "barca")) and any(k in descripcion for k in ("futbol", "football", "barcelona")):
                 puntos += 3
             validos.append((puntos, item.get("id"), etiqueta))
@@ -158,14 +158,23 @@ def detectar_entidades(noticia):
     conocidos = {normalizar(e["nombre"]) for e in entidades}
     for nombre in re.findall(r"\b[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+(?:[ -][A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+){1,2}\b", original):
         if normalizar(nombre) not in PROTAGONISTAS and normalizar(nombre) not in conocidos and not any(normalizar(nombre) in normalizar(e["nombre"]) for e in entidades):
-            entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": nombre})
+            resuelto = resolver_nombre(nombre, titular)
+            if resuelto:
+                qid, etiqueta = resuelto
+                entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": etiqueta, "qid": qid})
+                conocidos.add(normalizar(etiqueta))
+            else:
+                print("[ENTITY] Nombre completo no resuelto:", nombre)
+                entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": nombre})
             conocidos.add(normalizar(nombre))
     # Apellidos y nombres de clubes no presentes en el catálogo.
-    if not entidades:
+    if not entidades or not any(e["tipo"] == "PROTAGONISTA" or e.get("qid") for e in entidades):
         excluir = {"el","la","los","las","un","una","primeras","ya","hoy","ayer","que","como","liga","champions"}
         palabras = re.findall(r"\b[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]{3,}\b", original)
         for palabra in list(dict.fromkeys(palabras))[:5]:
             if normalizar(palabra) in excluir:
+                continue
+            if any(re.search(r"\b" + re.escape(normalizar(palabra)) + r"\b", normalizar(e["nombre"])) for e in entidades):
                 continue
             resultado = resolver_nombre(palabra, titular)
             if not resultado:
@@ -176,7 +185,8 @@ def detectar_entidades(noticia):
                 conocidos.add(normalizar(nombre))
                 if len(entidades) >= 2:
                     break
-    return list({e.get("qid") or normalizar(e["nombre"]): e for e in entidades}.values())
+    unicas = list({e.get("qid") or normalizar(e["nombre"]): e for e in entidades}.values())
+    return sorted(unicas, key=lambda e: (e["tipo"] == "PROTAGONISTA", bool(e.get("qid"))), reverse=True)
 
 
 def foto_relevante(entidad, recurso):
@@ -220,6 +230,12 @@ def buscar_recursos_noticia(noticia):
         # Wikidata primero: no depende de la búsqueda CirrusSearch.
         candidatas = buscar_fotografias_wikidata(consulta, qid=entidad.get("qid"))
         candidatas = candidatas + buscar_imagenes_wikimedia(consulta)
+        if not any(foto_relevante(entidad, foto) for foto in candidatas):
+            alternativa = re.sub(r"\b(?:football team|basketball|tennis courts|stadium|Formula One)\b", "", consulta, flags=re.I).strip()
+            if alternativa and alternativa != consulta:
+                print("[RECOVERY] Consulta alternativa:", alternativa)
+                candidatas += buscar_imagenes_wikimedia(alternativa)
+        print("[RECOVERY] Candidatas brutas:", consulta, len(candidatas))
 
         for recurso in candidatas:
 
@@ -247,8 +263,12 @@ def buscar_recursos_noticia(noticia):
                     recurso["puntuacion"] -= 15
             if entidad.get("qid") and recurso.get("wikidata_id") == entidad["qid"]:
                 recurso["puntuacion"] += 35
-            if not foto_relevante(entidad, recurso) or recurso["puntuacion"] < 35:
-                print("[RELEVANCE] Rechazada:", recurso.get("titulo", ""), recurso["puntuacion"])
+            umbral = 24 if entidad["tipo"] in ("EQUIPO", "LUGAR") else 35
+            if not foto_relevante(entidad, recurso):
+                print("[RELEVANCE] Rechazada por identidad:", recurso.get("titulo", ""))
+                continue
+            if recurso["puntuacion"] < umbral:
+                print("[RELEVANCE] Rechazada por puntuacion:", recurso.get("titulo", ""), recurso["puntuacion"], "minimo", umbral)
                 continue
             clave = recurso.get("origen")
             if clave and (clave not in resultados or recurso["puntuacion"] > resultados[clave]["puntuacion"]):
