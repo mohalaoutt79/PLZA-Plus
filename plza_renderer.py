@@ -39,7 +39,10 @@ def seleccionar_motor_plza(noticia, motor):
                 from plza_images import descargar_imagen
                 from urllib.parse import urlsplit
                 from PIL import Image, ImageOps, ImageDraw
-                for i, candidata in enumerate(candidatas[:3], 1):
+                generadas = 0
+                for i, candidata in enumerate(candidatas, 1):
+                    if generadas >= 3:
+                        break
                     url = candidata.get("imagen", "")
                     if urlsplit(url).hostname not in {"upload.wikimedia.org", "thumb.wikimedia.org"} or not candidata.get("autor") or not candidata.get("enlace_licencia"):
                         continue
@@ -101,7 +104,7 @@ def seleccionar_motor_plza(noticia, motor):
                         lapiz.text((57,850), categoria, font=fuente(32), fill=acento)
                         lapiz.text((57,889), "FOTO DE ARCHIVO", font=fuente(19), fill="white")
                         lapiz.line((35,1210,1045,1210), fill=acento, width=3)
-                        for tamano in range(82, 23, -2):
+                        for tamano in range(82, 11, -2):
                             f = fuente(tamano)
                             lineas = []
                             linea = ""
@@ -116,14 +119,22 @@ def seleccionar_motor_plza(noticia, motor):
                                 lineas.append(linea)
                             bloque = "\n".join(lineas)
                             caja = lapiz.multiline_textbbox((0,0), bloque, font=f, spacing=5)
-                            if caja[3]-caja[1] <= 275 and caja[2]-caja[0] <= 1000:
+                            if caja[3]-caja[1] <= 250 and caja[2]-caja[0] <= 1000:
                                 break
-                        lapiz.multiline_text((35, 925), bloque, font=f, fill="white", spacing=8)
+                        if caja[3]-caja[1] > 250 or caja[2]-caja[0] > 1000:
+                            print("[EDITORIAL] Titular no cabe; revision manual")
+                            continue
+                        lapiz.multiline_text((35-caja[0], 925-caja[1]), bloque, font=f, fill="white", spacing=5)
+                        assert 925+caja[3]-caja[1] <= 1175
                         credito = str(candidata.get("autor", "")) + " | " + str(candidata.get("licencia", ""))
                         lapiz.text((35, 1235), textwrap.shorten(credito, width=90, placeholder="..."), font=fuente(19), fill="#CCCCCC")
                         lapiz.text((35, 1290), "NO PUBLICAR · Creditos completos en JSON", font=fuente(23), fill="#D5FF40")
                         editorial.save(carpeta / f"{clave}_editorial_{i}.jpg", quality=93)
+                        generadas += 1
                         print("[MEDIA V2] Editorial privado generado:", i)
+                        if generadas == 1:
+                            print("[EDITORIAL] Recomendada descargable:", i)
+                            (carpeta / f"{clave}_decision.json").write_text(json.dumps({"titular":titular,"candidata":i,"archivo":f"{clave}_editorial_{i}.jpg","estado":"REVISION_PENDIENTE"}, ensure_ascii=False, indent=2), encoding="utf-8")
                     except Exception as error:
                         print("[MEDIA V2] Error de previsualizacion:", type(error).__name__)
 
