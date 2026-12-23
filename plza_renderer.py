@@ -47,6 +47,10 @@ def componer_editorial(datos, ruta, candidata, revision=True):
         if any(k in contexto for k in claves):
             categoria, acento = nombre, color
             break
+    from plza_media_intelligence import disciplina_noticia
+    disciplina = disciplina_noticia(datos)
+    if disciplina:
+        categoria = {"futbol":"FÚTBOL", "motociclismo":"MOTOCICLISMO", "ciclismo":"CICLISMO", "tenis":"TENIS", "baloncesto":"BALONCESTO"}.get(disciplina, categoria)
     try:
         with Image.open(Path(__file__).with_name("logo.png")) as marca:
             marca = ImageOps.contain(marca.convert("RGBA"), (150, 100))
