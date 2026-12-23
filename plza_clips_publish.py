@@ -7,7 +7,10 @@ from plza_clips_native import comprimir, LIMIT
 
 def publicar():
     token = os.environ.get("DISCORD_TOKEN")
-    canal = "1585284327686545458"
+    config = json.loads(Path("plza_clips_destination.json").read_text(encoding="utf-8"))
+    canal = config["lab_channel_id"]
+    if config["production_enabled"]:
+        raise RuntimeError("Produccion pendiente de validacion")
     if not token or os.environ.get("PLZA_TEST_CHANNEL_ID") != canal:
         raise RuntimeError("Canal incorrecto")
     root = Path("clips_autorizados")
