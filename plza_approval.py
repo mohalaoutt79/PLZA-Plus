@@ -154,7 +154,7 @@ def grafica(n, revision):
     return im
 
 def codigo(n, f):
-    datos = ["RC3-CINEMA2", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen","asset_sha256")]
+    datos = ["RC3-VISUAL3", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen","asset_sha256")]
     return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode()).hexdigest()[:24]
 
 def valida(f):
@@ -193,7 +193,7 @@ def ejecutar():
         candidatas = [f for f in candidatas if not re.search(r"\b(?:toyota|car|cars|license plate|number plate|matricula|barrio|neighborhood|neighbourhood|street|calle|press room|press conference room|sala de prensa|locker|vestuario)\b",normalizar_texto(f.get("titulo","")))]
         # Team search is not proof of an individual player's identity.
         candidatas = [f for f in candidatas if f.get("tipo_entidad") != "EQUIPO" or re.search(r"\b(stadium|estadio|camp nou|etihad|bernabeu|team photo|group photo|foto de equipo)\b",f.get("titulo",""),re.I)]
-        if fondo_cinema(n):
+        if fondo_cinema(n) and fondo_cinema(n) != "futbol":
             asset = Path(CINEMA[fondo_cinema(n)][2])
             candidatas.append({"tipo_imagen":"CINEMA_V1","imagen":asset.name,"asset_sha256":hashlib.sha256(asset.read_bytes()).hexdigest()})
         if orden == "PROPUESTAS":
