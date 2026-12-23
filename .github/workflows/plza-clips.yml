@@ -1,0 +1,20 @@
+name: PLZA+ CLIPS
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clips:
+    if: github.ref == 'refs/heads/feature/editorial-v2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install requests feedparser
+      - run: python plza_clips.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PLZA-Clips
+          path: cloud_preview/clips/
