@@ -43,6 +43,21 @@ for ruta in escudos:
     Path(ruta).unlink()
 print('PLZA+ MEDIA TEST V2.0 SUPERADO - SIN ENVIO A DISCORD')
 
+# Prueba determinista de la nueva integracion editorial.
+from unittest.mock import patch
+from plza_renderer import componer_editorial
+local = SALIDA / 'beta_fixture.png'
+Image.new('RGB', (1000, 800), '#38576B').save(local)
+creditos = dict(autor='PLZA+ (recurso sintetico)', licencia='Prueba interna', enlace_licencia='https://example.invalid/licencia', origen='https://example.invalid/fixture')
+datos_beta = dict(base, fotografia=str(local), pagina=None, creditos_imagen=creditos)
+with patch('plza_renderer.componer_editorial', wraps=componer_editorial) as compositor:
+    tarjeta = renderizar_inteligente_plza(datos_beta, 'generar_editorial')
+    assert compositor.call_count == 1
+    assert compositor.call_args.kwargs['revision'] is False
+    assert tarjeta.size == (1080,1350)
+    tarjeta.convert('RGB').save(SALIDA / 'beta_editorial.jpg', quality=94)
+print('[BETA TEST] Integracion editorial autorizada superada')
+
 # Prueba controlada de Wikimedia. No habilita publicaciones reales.
 from plza_wikidata import obtener_archivos, validar_archivo
 from urllib.parse import urlsplit
@@ -70,29 +85,30 @@ if not autor:
 # Permiso limitado a esta prueba privada de una imagen con licencia verificada.
 foto = resolver_fotografia({'imagen': url, 'imagen_autorizada': True})
 if not foto:
-    raise RuntimeError('No se pudo descargar la fotografia de Wikimedia')
-datos = dict(color='#D5FF40', competicion='FORMULA 1', deporte='MOTOR', etiqueta='PRUEBA INTERNA', fuente='Wikimedia Commons', fotografia=foto, imagen_autorizada=True, titular='Fernando Alonso', resumen='Prueba de integracion multimedia. Fotografia de archivo de 2016; no representa una noticia actual.', pagina='01 / 01')
-elegido, _ = seleccionar_motor_plza(datos, 'generar_editorial')
-assert elegido == 'generar_editorial', elegido
-tarjeta = renderizar_inteligente_plza(datos, 'generar_editorial').convert('RGB')
-assert tarjeta.size == (1080, 1350)
-d = ImageDraw.Draw(tarjeta)
-d.rounded_rectangle((60, 1170, 1020, 1255), radius=8, fill='#101116')
-f = ImageFont.truetype('BarlowCondensed-ExtraBold.ttf', 29)
-d.text((80, 1175), 'FOTO DE ARCHIVO | 2016', font=f, fill='#D5FF40')
-credito = f'{autor} | CC BY 2.0 | Wikimedia Commons'
-for tam in range(26, 11, -1):
-    f = ImageFont.truetype('BarlowCondensed-Medium.ttf', tam)
-    if d.textlength(credito, font=f) <= 920:
-        break
-assert d.textlength(credito, font=f) <= 920, 'Credito demasiado largo'
-d.text((80, 1210), credito, font=f, fill='white')
-destino = SALIDA / 'alonso_wikimedia.jpg'
-tarjeta.save(destino, quality=94)
-with Image.open(destino) as im:
-    im.verify()
-(SALIDA / 'alonso_creditos.json').write_text(json.dumps({**recurso, 'autor_visible': autor, 'wikidata_id': 'Q10514', 'modificaciones': 'Redimensionado, degradado y composicion editorial', 'uso': 'Prueba interna; pendiente de revision visual'}, ensure_ascii=False, indent=2), encoding='utf-8')
-print('WIKIMEDIA EDITORIAL TEST SUPERADO:', destino)
+    print('::warning::Wikimedia: descarga no disponible; prueba externa NO VALIDADA')
+else:
+    datos = dict(color='#D5FF40', competicion='FORMULA 1', deporte='MOTOR', etiqueta='PRUEBA INTERNA', fuente='Wikimedia Commons', fotografia=foto, imagen_autorizada=True, titular='Fernando Alonso', resumen='Prueba de integracion multimedia. Fotografia de archivo de 2016; no representa una noticia actual.', pagina='01 / 01')
+    elegido, _ = seleccionar_motor_plza(datos, 'generar_editorial')
+    assert elegido == 'generar_editorial', elegido
+    tarjeta = renderizar_inteligente_plza(datos, 'generar_editorial').convert('RGB')
+    assert tarjeta.size == (1080, 1350)
+    d = ImageDraw.Draw(tarjeta)
+    d.rounded_rectangle((60, 1170, 1020, 1255), radius=8, fill='#101116')
+    f = ImageFont.truetype('BarlowCondensed-ExtraBold.ttf', 29)
+    d.text((80, 1175), 'FOTO DE ARCHIVO | 2016', font=f, fill='#D5FF40')
+    credito = f'{autor} | CC BY 2.0 | Wikimedia Commons'
+    for tam in range(26, 11, -1):
+        f = ImageFont.truetype('BarlowCondensed-Medium.ttf', tam)
+        if d.textlength(credito, font=f) <= 920:
+            break
+    assert d.textlength(credito, font=f) <= 920, 'Credito demasiado largo'
+    d.text((80, 1210), credito, font=f, fill='white')
+    destino = SALIDA / 'alonso_wikimedia.jpg'
+    tarjeta.save(destino, quality=94)
+    with Image.open(destino) as im:
+        im.verify()
+    (SALIDA / 'alonso_creditos.json').write_text(json.dumps({**recurso, 'autor_visible': autor, 'wikidata_id': 'Q10514', 'modificaciones': 'Redimensionado, degradado y composicion editorial', 'uso': 'Prueba interna; pendiente de revision visual'}, ensure_ascii=False, indent=2), encoding='utf-8')
+    print('WIKIMEDIA EDITORIAL TEST SUPERADO:', destino)
 
 # Pruebas adicionales de encuadre con recursos sinteticos.
 from plza_framing import encuadrar
