@@ -1,22 +1,58 @@
 import os
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qsl, urlencode, urlunsplit
+import hashlib
 import requests
 import plza_engine
 import plza_graphics
 
 CANAL_LAB = "1585284327686545458"
 
+def clave_enlace(url):
+    p = urlsplit(url)
+    query = sorted((k, v) for k, v in parse_qsl(p.query) if not k.lower().startswith("utm_") and k.lower() not in ("fbclid", "gclid"))
+    return urlunsplit(("https", p.netloc.lower(), p.path.rstrip("/") or "/", urlencode(query), ""))
+
+def historial_lab(token):
+    base = f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages"
+    vistos = set()
+    antes = None
+    for _ in range(10):
+        params = {"limit": 100}
+        if antes:
+            params["before"] = antes
+        r = requests.get(base, headers={"Authorization": f"Bot {token}"}, params=params, timeout=30, allow_redirects=False)
+        if r.status_code != 200:
+            raise RuntimeError(f"No se pudo verificar historial: HTTP {r.status_code}")
+        mensajes = r.json()
+        for m in mensajes:
+            for fila in m.get("components", []):
+                for boton in fila.get("components", []):
+                    if boton.get("url"):
+                        vistos.add(clave_enlace(boton["url"]))
+            for embed in m.get("embeds", []):
+                if embed.get("url"):
+                    vistos.add(clave_enlace(embed["url"]))
+        if len(mensajes) < 100:
+            return vistos
+        antes = mensajes[-1]["id"]
+    raise RuntimeError("Historial superior a 1000 mensajes; requiere almacenamiento persistente")
+
 def ejecutar():
     canal = os.environ.get("PLZA_TEST_CHANNEL_ID")
     token = os.environ.get("DISCORD_TOKEN")
     if canal != CANAL_LAB or not token:
         raise RuntimeError("Credenciales de laboratorio ausentes o canal incorrecto")
+    vistos = historial_lab(token)
+    print('[LAB] Enlaces previos:', len(vistos))
     noticias = plza_engine.recopilar_noticias()
-    noticia = next((n for n in noticias if n.get("titular") and n.get("fuente") and urlsplit(n.get("enlace", "")).scheme == "https" and urlsplit(n["enlace"]).hostname), None)
+    if not noticias:
+        raise RuntimeError('No se recibieron noticias RSS')
+    noticia = next((n for n in noticias if n.get("titular") and n.get("fuente") and urlsplit(n.get("enlace", "")).scheme == "https" and urlsplit(n["enlace"]).hostname and clave_enlace(n["enlace"]) not in vistos), None)
     if not noticia:
-        raise RuntimeError("No hay noticia apta")
+        print("[LAB] Sin novedades aptas; no se envia nada")
+        return
     # Solo texto: ninguna fotografia externa ni propuesta pendiente de revision.
     datos = dict(titular=noticia["titular"], resumen="", fuente=noticia["fuente"], color="#D5FF40", etiqueta="ACTUALIDAD", competicion="ACTUALIDAD DEPORTIVA", pagina=None)
     from plza_adapter import adaptar_datos_plza
@@ -38,7 +74,7 @@ def ejecutar():
             {"type": 2, "style": 5, "label": "Leer noticia completa", "url": noticia["enlace"]}
         ]}]
     }
-    payload["nonce"] = str(os.environ.get("GITHUB_RUN_ID", "0"))[:25]
+    payload["nonce"] = hashlib.sha256(clave_enlace(noticia["enlace"]).encode()).hexdigest()[:25]
     payload["enforce_nonce"] = True
     with ruta.open("rb") as archivo:
         respuesta = requests.post(
