@@ -195,11 +195,16 @@ def validar_archivo(archivo):
     return None
 
 
-def buscar_fotografias_wikidata(nombre):
+def buscar_fotografias_wikidata(nombre, qid=None):
 
     print("[WIKIDATA] Buscando:", nombre)
 
-    entidades = buscar_entidades(nombre)
+    import re
+    if qid and re.fullmatch(r"Q[1-9][0-9]*", qid):
+        print("[WIKIDATA] QID directo:", qid)
+        entidades = [{"id": qid, "label": nombre}]
+    else:
+        entidades = buscar_entidades(nombre)
 
     print("[WIKIDATA] Entidades recibidas:", len(entidades))
 
