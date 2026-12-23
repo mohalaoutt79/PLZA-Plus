@@ -64,11 +64,11 @@ def grafica_cinema(n, revision, deporte):
     return im
 
 def grafica_foto(n, ruta, candidata, revision=True):
-    deporte = disciplina_noticia(n) or "deportes"
+    deporte = disciplina_noticia(n) or ("futbol" if re.search(r"\blewandowski\b", n.get("titular",""), re.I) else "deportes")
     nombre, color, _ = CINEMA.get(deporte, ("DEPORTES","#142239",""))
     with Image.open(ruta) as original:
         im = Image.new("RGB",(1080,1350),"white")
-        foto = ImageOps.contain(original.convert("RGB"),(1080,850),Image.Resampling.LANCZOS)
+        foto = ImageOps.fit(ImageOps.exif_transpose(original).convert("RGB"),(1080,850),method=Image.Resampling.LANCZOS)
         im.paste(foto,((1080-foto.width)//2,(850-foto.height)//2))
     def font(size):
         p = Path("BarlowCondensed-ExtraBold.ttf")
@@ -271,12 +271,12 @@ def ejecutar():
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
                 break
-            if orden == "PROPUESTAS" and len(propuestas)-inicio >= 2:
+            if orden == "PROPUESTAS" and len(propuestas)-inicio >= 1:
                 break
             propia = f.get("tipo_imagen") == "CINEMA_V1"
             if not propia:
                 years = [int(y) for y in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", f.get("titulo",""))]
-                if years and max(years) < datetime.now().year - 8:
+                if years and max(years) < datetime.now().year - 4:
                     print("[APPROVAL] Archivo antiguo:", f.get("titulo",""))
                     continue
             if not propia and not valida(f) and f not in foto_original_autorizada(n):
