@@ -1,6 +1,10 @@
 
 import re
 import unicodedata
+import json
+from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+from functools import lru_cache
 
 from plza_media import buscar_imagenes_wikimedia
 from plza_wikidata import buscar_fotografias_wikidata
@@ -75,6 +79,30 @@ def normalizar(texto):
     )
 
 
+@lru_cache(maxsize=128)
+def resolver_nombre(nombre):
+    # La coincidencia textual y el contexto deportivo son requisitos,
+    # no una confirmación de identidad.
+    try:
+        parametros = urlencode({"action":"wbsearchentities","search":nombre,"language":"es","uselang":"es","format":"json","limit":5})
+        req = Request("https://www.wikidata.org/w/api.php?" + parametros, headers={"User-Agent":"PLZA-Plus/2.0 (github.com/mohalaoutt79/PLZA-Plus)"})
+        with urlopen(req, timeout=6) as respuesta:
+            items = json.load(respuesta).get("search", [])
+        validos = []
+        for item in items:
+            etiqueta = item.get("label", "")
+            descripcion = normalizar(item.get("description", ""))
+            if not re.search(r"\b" + re.escape(normalizar(nombre)) + r"\b", normalizar(etiqueta)):
+                continue
+            if not any(k in descripcion for k in ("futbol", "deport", "baloncesto", "tenista", "ciclista", "piloto", "entrenador", "football", "basketball", "sport", "presidente del", "tennis", "motocicl")):
+                continue
+            validos.append(etiqueta)
+        return validos[0] if len(set(validos)) == 1 else None
+    except Exception as error:
+        print("[INTELLIGENCE] Wikidata dinamico:", type(error).__name__)
+        return None
+
+
 def detectar_entidades(noticia):
 
     titular = normalizar(
@@ -111,7 +139,20 @@ def detectar_entidades(noticia):
         if normalizar(nombre) not in conocidos and not any(normalizar(nombre) in normalizar(e["nombre"]) for e in entidades):
             entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": nombre})
             conocidos.add(normalizar(nombre))
-    return entidades
+    # Apellidos y nombres de clubes no presentes en el catálogo.
+    if not entidades:
+        excluir = {"el","la","los","las","un","una","primeras","ya","hoy","ayer","que","como","liga","champions"}
+        palabras = re.findall(r"\b[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]{3,}\b", original)
+        for palabra in list(dict.fromkeys(palabras))[:5]:
+            if normalizar(palabra) in excluir:
+                continue
+            nombre = resolver_nombre(palabra)
+            if nombre and normalizar(nombre) not in conocidos:
+                entidades.append({"tipo":"NOMBRE_POR_VERIFICAR","nombre":nombre})
+                conocidos.add(normalizar(nombre))
+                if len(entidades) >= 2:
+                    break
+    return list({normalizar(e["nombre"]): e for e in entidades}.values())
 
 
 def buscar_recursos_noticia(noticia):
@@ -163,7 +204,7 @@ def buscar_recursos_noticia(noticia):
 
 if __name__ == "__main__":
 
-    print("PLZA+ MEDIA INTELLIGENCE v1.2")
+    print("PLZA+ MEDIA INTELLIGENCE v2.0")
 
     pruebas = [
         "Mbappe marca un doblete con el Real Madrid",
