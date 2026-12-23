@@ -140,6 +140,10 @@ def ejecutar():
     carpeta = Path("cloud_preview/photo_delivery")
     carpeta.mkdir(parents=True, exist_ok=True)
     propuestas = []
+    if orden == "PROPUESTAS" and Path("f1_01.png").is_file():
+        muestra = {"titular":"Alonso y el repensado regalo a Norris en el amigo invisible","fuente":"Muestra de composición"}
+        grafica_f1(muestra, True).save(carpeta/"demo_f1.jpg",quality=95)
+        print("[VISUAL] Demo F1 generada; no publicable")
     noticias = recopilar_noticias()
     print("[APPROVAL] Noticias RSS:", len(noticias), "Enlaces previos:", len(vistos))
     elegibles = 0
