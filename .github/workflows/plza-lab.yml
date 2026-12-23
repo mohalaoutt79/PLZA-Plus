@@ -1,0 +1,33 @@
+name: PLZA+ Laboratorio
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escribe LAB para enviar una noticia al canal privado'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: plza-laboratorio
+  cancel-in-progress: false
+jobs:
+  laboratorio:
+    if: github.ref == 'refs/heads/feature/editorial-v2' && inputs.confirmar == 'LAB' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - name: Enviar una noticia de prueba
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
+        run: python plza_lab.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PLZA-Laboratorio
+          path: cloud_preview/laboratorio/
