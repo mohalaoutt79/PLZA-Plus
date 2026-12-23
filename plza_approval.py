@@ -235,7 +235,7 @@ def ejecutar():
     elegibles = 0
     eventos = set()
     for n in noticias:
-        if elegibles >= 20:
+        if elegibles >= 60:
             break
         if not n.get("titular") or not n.get("fuente") or urlsplit(n.get("enlace","")).scheme != "https" or not urlsplit(n["enlace"]).hostname or clave_enlace(n["enlace"]) in vistos:
             continue
@@ -292,7 +292,11 @@ def ejecutar():
                 ruta = descargar_imagen(f["imagen"])
                 if not ruta:
                     continue
-                grafica_foto(n,ruta,f,revision=orden=="PROPUESTAS").save(archivo,quality=94)
+                try:
+                    grafica_foto(n,ruta,f,revision=orden=="PROPUESTAS").save(archivo,quality=94)
+                except (OSError, RuntimeError, ValueError) as error:
+                    print("[QUALITY] Render descartado:", type(error).__name__)
+                    continue
             propuestas.append({"codigo":id_,"titular":n["titular"],"enlace":n["enlace"],"fuente":n["fuente"],"tipo_noticia":tipo,"foto":f})
             if orden == "PROPUESTAS":
                 print("[APPROVAL] APROBAR",id_,n["titular"])
