@@ -255,15 +255,15 @@ def ejecutar():
         tipo = tipo_noticia(n)
         print("[EVENT]", tipo, n["titular"])
         print("[APPROVAL] Evaluando:", n["titular"])
-        candidatas = [] if orden == "AUTO CINEMA" or noticia_delicada(n) else buscar_recursos_noticia(n)[:12]
+        candidatas = [] if noticia_delicada(n) else buscar_recursos_noticia(n)[:12]
         candidatas = [f for f in candidatas if not re.search(r"\b(?:toyota|car|cars|license plate|number plate|matricula|barrio|neighborhood|neighbourhood|street|calle|press room|press conference room|sala de prensa|locker|vestuario)\b",normalizar_texto(f.get("titulo","")))]
         # Only real photographs of named protagonists, for human review.
         # An RSS image URL alone does not establish reuse rights.
         candidatas = [f for f in candidatas if f.get("tipo_entidad") in ("PROTAGONISTA","NOMBRE_POR_VERIFICAR") and f.get("evidencia_identidad") in ("P18","METADATOS_TITULO")]
         candidatas.sort(key=lambda f: (f.get("imagen") == n.get("imagen"), f.get("evidencia_identidad") == "P18", f.get("puntuacion",0)), reverse=True)
         if orden == "AUTO CINEMA":
-            candidatas = []
-        if orden == "PROPUESTAS" and not noticia_delicada(n):
+            candidatas = [] if noticia_delicada(n) else foto_original_autorizada(n)
+        if (orden == "PROPUESTAS" or orden.startswith("APROBAR ")) and not noticia_delicada(n):
             referencias.extend(referencias_originales(n))
             candidatas = foto_original_autorizada(n) + buscar_evento(n) + candidatas
             candidatas = [f for f in candidatas if not re.search(r"\b(?:monument|monumento|statue|estatua|plaza|square|street|calle|memorial|museum|museo|flag|bandera|logo)\b",normalizar_texto(f.get("titulo","")))]
