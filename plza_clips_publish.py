@@ -12,7 +12,7 @@ def publicar():
         raise RuntimeError("Canal incorrecto")
     root = Path("clips_autorizados")
     manifest = json.loads((root/"clip.json").read_text(encoding="utf-8"))
-    for k in ("archivo","titular","fuente","original","permiso","sha256"):
+    for k in ("archivo","fuente","original","permiso","sha256"):
         if not isinstance(manifest.get(k),str) or not manifest[k].strip():
             raise RuntimeError("Falta "+k)
     name = manifest["archivo"]
@@ -46,7 +46,7 @@ def publicar():
         params["before"]=ms[-1]["id"]
     else: raise RuntimeError("Historial incompleto")
     p = comprimir(p,root/"comprimido.mp4")
-    payload = {"content":"**PLZA+ CLIPS | "+manifest["titular"][:180]+"**\nFuente: "+manifest["fuente"][:100],"allowed_mentions":{"parse":[]},"nonce":key,"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Ver original","url":manifest["original"]}]}]}
+    payload = {"allowed_mentions":{"parse":[]},"nonce":key,"enforce_nonce":True}
     with p.open("rb") as f:
         r=requests.post(base,headers=headers,data={"payload_json":json.dumps(payload)},files={"files[0]":(filename,f,"video/mp4")},timeout=(10,90),allow_redirects=False)
     r.raise_for_status()
