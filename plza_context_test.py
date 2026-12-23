@@ -14,4 +14,12 @@ assert disciplina_noticia(moto) == "motociclismo"
 assert not contexto_foto_valido(moto, {"titulo": "Manu González Comic Barcelona.jpg"})
 assert not foto_relevante({"nombre": "Manu González"}, {"titulo": "Manu González Comic Barcelona.jpg"})
 assert contexto_foto_valido(moto, {"titulo": "FIM CEV Repsol Estoril Manu González.jpg"})
-print("[REGRESSION] 8 comprobaciones superadas")
+jugador = {"nombre":"Robert Lewandowski","tipo":"PROTAGONISTA","qid":"Q151269"}
+assert not foto_relevante(jugador, {"titulo":"Robert Lewandowski Bayern locker room.jpg","categoria_qid":"Q151269"})
+assert not foto_relevante(jugador, {"titulo":"Bayern dressing room.jpg","categoria_qid":"Q151269"})
+equipo = {"nombre":"Real Madrid football team","tipo":"EQUIPO","qid":"Q8682"}
+assert not foto_relevante(equipo, {"titulo":"Juventus goalkeeper.jpg","categoria_qid":"Q8682"})
+assert foto_relevante(jugador, {"titulo":"Robert Lewandowski football match.jpg"})
+from plza_approval import grafica
+assert grafica({"titular":"Una nueva jornada de fútbol","fuente":"Prueba"},True).size == (1080,1350)
+print("[REGRESSION] 13 comprobaciones superadas")
