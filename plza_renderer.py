@@ -70,13 +70,32 @@ def seleccionar_motor_plza(noticia, motor):
                         lapiz = ImageDraw.Draw(editorial)
                         def fuente(tamano):
                             try:
-                                return ImageFont.truetype("DejaVuSans-Bold.ttf", tamano)
+                                return ImageFont.truetype("DejaVuSansCondensed-Bold.ttf", tamano)
                             except OSError:
                                 return ImageFont.load_default(size=tamano)
-                        lapiz.rounded_rectangle((30,25,220,90), radius=12, fill="#101116")
-                        lapiz.text((47,31), "PLZA+", font=fuente(43), fill="white")
-                        lapiz.rounded_rectangle((30,855,380,905), radius=8, fill="#D5FF40")
-                        lapiz.text((45,865), "FOTO DE ARCHIVO", font=fuente(25), fill="#101116")
+                        import unicodedata
+                        contexto = " ".join(str(datos.get(k, "")) for k in ("categoria", "deporte", "titular"))
+                        contexto = "".join(x for x in unicodedata.normalize("NFD", contexto.lower()) if not unicodedata.combining(x))
+                        categoria, acento = "DEPORTES", "#D5FF40"
+                        for nombre, color, claves in (
+                            ("FUTBOL", "#D5FF40", ("futbol", "maradona", "jenni hermoso", "chapecoense", "rubiales")),
+                            ("BALONCESTO", "#FFAA52", ("baloncesto", "nba", "campazzo", "acb")),
+                            ("TENIS", "#D5FF40", ("tenis", "wimbledon", "alcaraz")),
+                            ("MOTOR", "#FF6262", ("formula 1", "motogp", "fernando alonso")),
+                        ):
+                            if any(k in contexto for k in claves):
+                                categoria, acento = nombre, color
+                                break
+                        try:
+                            with Image.open(Path(__file__).with_name("logo.png")) as marca:
+                                marca = ImageOps.contain(marca.convert("RGBA"), (150, 100))
+                            editorial.paste(marca, (35, 28), marca)
+                        except (OSError, ValueError):
+                            lapiz.text((35,30), "PLZA+", font=fuente(43), fill="white", stroke_width=2, stroke_fill="#101116")
+                        lapiz.rectangle((35,850,42,905), fill=acento)
+                        lapiz.text((57,850), categoria, font=fuente(32), fill=acento)
+                        lapiz.text((57,889), "FOTO DE ARCHIVO", font=fuente(19), fill="white")
+                        lapiz.line((35,1210,1045,1210), fill=acento, width=3)
                         for tamano in range(68, 23, -2):
                             f = fuente(tamano)
                             lineas = []
