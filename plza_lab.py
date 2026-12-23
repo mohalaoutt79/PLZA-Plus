@@ -29,11 +29,15 @@ def ejecutar():
     plza_graphics.generar_text_mode(datos).convert("RGB").save(ruta, quality=94)
     paquete = plza_engine.preparar_paquete_plza(noticia["titular"], [str(ruta)], noticia["fuente"], enlace=noticia["enlace"], prueba=True)
     payload = plza_engine.preparar_payload_discord_plza(paquete)
-    # Enlace directo compatible con mensajes de bot sin componentes.
-    payload.pop("components", None)
-    payload["content"] += "\n" + noticia["enlace"]
-    if len(payload["content"]) > 2000:
-        raise RuntimeError("Mensaje demasiado largo")
+    # Boton nativo de enlace, sin URL visible ni previsualizacion externa.
+    payload = {
+        "content": "🧪 PRUEBA INTERNA · Fuente: " + noticia["fuente"],
+        "allowed_mentions": {"parse": []},
+        "flags": 4,
+        "components": [{"type": 1, "components": [
+            {"type": 2, "style": 5, "label": "Leer noticia completa", "url": noticia["enlace"]}
+        ]}]
+    }
     payload["nonce"] = str(os.environ.get("GITHUB_RUN_ID", "0"))[:25]
     payload["enforce_nonce"] = True
     with ruta.open("rb") as archivo:
