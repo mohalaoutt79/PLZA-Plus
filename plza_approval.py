@@ -178,6 +178,7 @@ def clave_evento(n):
     return " ".join(re.findall(r"\w+",t))
 
 from plza_event_photo import buscar_evento, referencias_originales
+from plza_direct import preparar_direct, preparar_clips
 
 def ejecutar():
     token = os.environ.get("DISCORD_TOKEN")
@@ -189,6 +190,8 @@ def ejecutar():
     carpeta.mkdir(parents=True, exist_ok=True)
     propuestas = []
     referencias = []
+    direct = []
+    clips = []
     pendientes = []
     noticias = recopilar_noticias()
     print("[APPROVAL] Noticias RSS:", len(noticias), "Enlaces previos:", len(vistos))
@@ -204,6 +207,13 @@ def ejecutar():
             print("[EVENT] Duplicado en esta ejecución:", n["titular"])
             continue
         eventos.add(evento)
+        if orden == "PROPUESTAS":
+            d = preparar_direct(n)
+            if d:
+                direct.append({"titular":n["titular"],"payload":d})
+            v = preparar_clips(n)
+            if v:
+                clips.append({"titular":n["titular"],"payload":v})
         elegibles += 1
         tipo = tipo_noticia(n)
         print("[EVENT]", tipo, n["titular"])
@@ -285,6 +295,8 @@ def ejecutar():
             pendientes.append({"titular":n["titular"],"enlace":n["enlace"],"motivo":"Sin propuesta visual apta"})
         if orden == "PROPUESTAS" and len(propuestas)>=5:
             break
+    (carpeta/"direct.json").write_text(json.dumps(direct,ensure_ascii=False,indent=2),encoding="utf-8")
+    (carpeta/"clips.json").write_text(json.dumps(clips,ensure_ascii=False,indent=2),encoding="utf-8")
     (carpeta/"referencias_originales.json").write_text(json.dumps(referencias,ensure_ascii=False,indent=2),encoding="utf-8")
     (carpeta/"pendientes.json").write_text(json.dumps(pendientes,ensure_ascii=False,indent=2),encoding="utf-8")
     print("[QUALITY] Pendientes:",len(pendientes))
