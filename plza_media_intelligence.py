@@ -230,12 +230,12 @@ def detectar_entidades(noticia):
 def foto_relevante(entidad, recurso):
     nombre = normalizar(entidad["nombre"])
     titulo = normalizar(recurso.get("titulo", ""))
-    if re.search(r"\b(?:comic|comics|manga|cosplay|salon del comic|book fair|comic con|chart|graph|diagram|infographic|statistics|ranking|logo|map|flag|grafico|diagrama|estadisticas|escudo|bandera|badge|museum|museo|monument|monumento|statue|estatua|railway|station|trophy cabinet|silverware|memorabilia|souvenir)\b", titulo):
+    if re.search(r"\b(?:comic|comics|manga|cosplay|salon del comic|book fair|comic con|chart|graph|diagram|infographic|statistics|ranking|logo|map|flag|grafico|diagrama|estadisticas|escudo|bandera|badge|museum|museo|monument|monumento|statue|estatua|railway|station|trophy cabinet|silverware|memorabilia|souvenir|locker|lockers|locker room|dressing room|changing room|vestuario|vestuarios|taquilla|taquillas|changing rooms|dressing rooms|umkleide|spind|spinde)\b", titulo):
         return False
     qid = entidad.get("qid")
     if qid and recurso.get("wikidata_id") == qid and recurso.get("metodo_busqueda") == "Wikidata P18":
         return True
-    if qid and recurso.get("categoria_qid") == qid:
+    if qid and recurso.get("categoria_qid") == qid and entidad.get("tipo") not in ("PROTAGONISTA", "EQUIPO"):
         return True
     palabras = re.findall(r"\w+", nombre)
     genericas = {"football", "team", "basketball", "stadium", "tennis", "courts", "formula", "one", "fc", "cf", "rcd"}
