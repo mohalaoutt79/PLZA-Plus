@@ -55,6 +55,16 @@ def buscar_entidades(nombre):
     return contenido.get("search", [])
 
 
+def obtener_categoria_commons(entidad_id):
+    contenido = consultar_wikidata({"action":"wbgetentities","ids":entidad_id,"props":"claims","format":"json"})
+    claims = contenido.get("entities", {}).get(entidad_id, {}).get("claims", {})
+    for item in claims.get("P373", []):
+        valor = item.get("mainsnak", {}).get("datavalue", {}).get("value")
+        if item.get("rank") != "deprecated" and isinstance(valor, str) and valor:
+            return valor
+    return None
+
+
 def obtener_archivos(entidad_id):
 
     contenido = consultar_wikidata({
