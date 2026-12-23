@@ -84,10 +84,21 @@ def resolver_nombre(nombre, contexto=""):
     # La coincidencia textual y el contexto deportivo son requisitos,
     # no una confirmación de identidad.
     try:
-        parametros = urlencode({"action":"wbsearchentities","search":nombre,"language":"es","uselang":"es","format":"json","limit":5})
-        req = Request("https://www.wikidata.org/w/api.php?" + parametros, headers={"User-Agent":"PLZA-Plus/2.0 (github.com/mohalaoutt79/PLZA-Plus)"})
-        with urlopen(req, timeout=6) as respuesta:
-            items = json.load(respuesta).get("search", [])
+        items = []
+        vistos = set()
+        consultas = [(nombre, "es"), (nombre, "en")]
+        for consulta, idioma in consultas:
+            parametros = urlencode({"action":"wbsearchentities","search":consulta,"language":idioma,"uselang":"es","format":"json","limit":30})
+            req = Request("https://www.wikidata.org/w/api.php?" + parametros, headers={"User-Agent":"PLZA-Plus/2.0 (github.com/mohalaoutt79/PLZA-Plus)"})
+            try:
+                with urlopen(req, timeout=6) as respuesta:
+                    encontrados = json.load(respuesta).get("search", [])
+                for item in encontrados:
+                    if item.get("id") not in vistos:
+                        items.append(item)
+                        vistos.add(item.get("id"))
+            except Exception as error:
+                print("[ENTITY] Consulta no disponible:", idioma, type(error).__name__)
         validos = []
         for item in items:
             etiqueta = item.get("label", "")
