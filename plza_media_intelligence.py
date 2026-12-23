@@ -200,7 +200,7 @@ def buscar_recursos_noticia(noticia):
         )
 
         # Wikidata primero: no depende de la búsqueda CirrusSearch.
-        candidatas = buscar_fotografias_wikidata(consulta)
+        candidatas = buscar_fotografias_wikidata(consulta, qid=entidad.get("qid"))
         candidatas = candidatas + buscar_imagenes_wikimedia(consulta)
 
         for recurso in candidatas:
@@ -218,11 +218,26 @@ def buscar_recursos_noticia(noticia):
             recurso["puntuacion"] = (40 if recurso.get("metodo_busqueda") == "Wikidata P18" else 0) + (20 if entidad["tipo"] == "PROTAGONISTA" else 0) + (min(20, int(min(ancho, alto)/60)) if ancho and alto else 0)
             if ancho and alto:
                 recurso["puntuacion"] += max(0, 15 - int(abs(ancho/alto - 1.3)*10))
+            titulo_foto = normalizar(recurso.get("titulo", ""))
+            palabras_nombre = [p for p in normalizar(consulta).split() if len(p) > 3]
+            coincidencias = sum(bool(re.search(r"\b" + re.escape(p) + r"\b", titulo_foto)) for p in palabras_nombre)
+            recurso["puntuacion"] += min(24, coincidencias * 12)
+            if entidad["tipo"] == "PROTAGONISTA":
+                if any(p in titulo_foto for p in ("portrait", "retrato", "headshot")):
+                    recurso["puntuacion"] += 12
+                if any(p in titulo_foto for p in ("team photo", "group photo", "foto de equipo")):
+                    recurso["puntuacion"] -= 15
+            if entidad.get("qid") and recurso.get("wikidata_id") == entidad["qid"]:
+                recurso["puntuacion"] += 35
             clave = recurso.get("origen")
             if clave and (clave not in resultados or recurso["puntuacion"] > resultados[clave]["puntuacion"]):
                 resultados[clave] = recurso
 
-    return sorted(resultados.values(), key=lambda r: r["puntuacion"], reverse=True)[:12]
+    ordenadas = sorted(resultados.values(), key=lambda r: r["puntuacion"], reverse=True)[:12]
+    for i, recurso in enumerate(ordenadas):
+        recurso["recomendada_para_revision"] = i == 0
+        print("[PHOTO RANK]", i+1, recurso["puntuacion"], recurso.get("titulo", ""))
+    return ordenadas
 
 
 if __name__ == "__main__":
