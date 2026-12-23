@@ -70,7 +70,12 @@ def seleccionar_motor_plza(noticia, motor):
                         lapiz = ImageDraw.Draw(editorial)
                         def fuente(tamano):
                             try:
-                                return ImageFont.truetype("DejaVuSansCondensed-Bold.ttf", tamano)
+                                for ruta_fuente in ("DejaVuSansCondensed-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", "DejaVuSans-Bold.ttf"):
+                                    try:
+                                        return ImageFont.truetype(ruta_fuente, tamano)
+                                    except OSError:
+                                        continue
+                                return ImageFont.load_default(size=tamano)
                             except OSError:
                                 return ImageFont.load_default(size=tamano)
                         import unicodedata
@@ -78,7 +83,7 @@ def seleccionar_motor_plza(noticia, motor):
                         contexto = "".join(x for x in unicodedata.normalize("NFD", contexto.lower()) if not unicodedata.combining(x))
                         categoria, acento = "DEPORTES", "#D5FF40"
                         for nombre, color, claves in (
-                            ("FUTBOL", "#D5FF40", ("futbol", "maradona", "jenni hermoso", "chapecoense", "rubiales")),
+                            ("FUTBOL", "#D5FF40", ("futbol", "manchester united", "maradona", "jenni hermoso", "chapecoense", "rubiales")),
                             ("BALONCESTO", "#FFAA52", ("baloncesto", "nba", "campazzo", "acb")),
                             ("TENIS", "#D5FF40", ("tenis", "wimbledon", "alcaraz")),
                             ("MOTOR", "#FF6262", ("formula 1", "motogp", "fernando alonso")),
@@ -92,15 +97,15 @@ def seleccionar_motor_plza(noticia, motor):
                             editorial.paste(marca, (35, 28), marca)
                         except (OSError, ValueError):
                             lapiz.text((35,30), "PLZA+", font=fuente(43), fill="white", stroke_width=2, stroke_fill="#101116")
-                        lapiz.rectangle((35,850,42,905), fill=acento)
+                        lapiz.rectangle((35,850,45,905), fill=acento)
                         lapiz.text((57,850), categoria, font=fuente(32), fill=acento)
                         lapiz.text((57,889), "FOTO DE ARCHIVO", font=fuente(19), fill="white")
                         lapiz.line((35,1210,1045,1210), fill=acento, width=3)
-                        for tamano in range(68, 23, -2):
+                        for tamano in range(82, 23, -2):
                             f = fuente(tamano)
                             lineas = []
                             linea = ""
-                            for palabra in titular.split():
+                            for palabra in titular.upper().split():
                                 prueba = (linea + " " + palabra).strip()
                                 if linea and lapiz.textlength(prueba, font=f) > 1000:
                                     lineas.append(linea)
@@ -110,7 +115,7 @@ def seleccionar_motor_plza(noticia, motor):
                             if linea:
                                 lineas.append(linea)
                             bloque = "\n".join(lineas)
-                            caja = lapiz.multiline_textbbox((0,0), bloque, font=f, spacing=8)
+                            caja = lapiz.multiline_textbbox((0,0), bloque, font=f, spacing=5)
                             if caja[3]-caja[1] <= 275 and caja[2]-caja[0] <= 1000:
                                 break
                         lapiz.multiline_text((35, 925), bloque, font=f, fill="white", spacing=8)
