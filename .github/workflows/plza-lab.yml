@@ -21,6 +21,10 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install -r requirements.txt ipython
+      - name: Instalar tipografias
+        run: |
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.ttf -o BarlowCondensed-ExtraBold.ttf
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-Medium.ttf -o BarlowCondensed-Medium.ttf
       - name: Enviar una noticia de prueba
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
