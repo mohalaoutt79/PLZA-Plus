@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   laboratorio:
-    if: github.ref == 'refs/heads/feature/editorial-v2' && (inputs.confirmar == 'LAB' || inputs.confirmar == 'APROBAR VINGEGAARD' || inputs.confirmar == 'APROBAR RSS VINGEGAARD' || inputs.confirmar == 'PROPUESTAS' || startsWith(inputs.confirmar, 'APROBAR ')) && github.run_attempt == 1
+    if: github.ref == 'refs/heads/feature/editorial-v2' && (inputs.confirmar == 'LAB' || inputs.confirmar == 'APROBAR VINGEGAARD' || inputs.confirmar == 'APROBAR RSS VINGEGAARD' || inputs.confirmar == 'AUTO CINEMA' || inputs.confirmar == 'PROPUESTAS' || startsWith(inputs.confirmar, 'APROBAR ')) && github.run_attempt == 1
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
         run: python plza_rss_photo.py
       - name: Gestionar propuestas editoriales
-        if: inputs.confirmar == 'PROPUESTAS' || (startsWith(inputs.confirmar, 'APROBAR ') && inputs.confirmar != 'APROBAR VINGEGAARD' && inputs.confirmar != 'APROBAR RSS VINGEGAARD')
+        if: inputs.confirmar == 'AUTO CINEMA' || inputs.confirmar == 'PROPUESTAS' || (startsWith(inputs.confirmar, 'APROBAR ') && inputs.confirmar != 'APROBAR VINGEGAARD' && inputs.confirmar != 'APROBAR RSS VINGEGAARD')
         env:
           PLZA_APPROVAL: ${{ inputs.confirmar }}
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
