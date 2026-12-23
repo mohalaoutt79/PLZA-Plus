@@ -133,7 +133,7 @@ def grafica(n, revision):
     return im
 
 def codigo(n, f):
-    datos = ["RC3", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen")]
+    datos = ["RC3-B2", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen")]
     return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode()).hexdigest()[:24]
 
 def valida(f):
@@ -164,6 +164,8 @@ def ejecutar():
         elegibles += 1
         print("[APPROVAL] Evaluando:", n["titular"])
         candidatas = buscar_recursos_noticia(n)[:12]
+        # Team search is not proof of an individual player's identity.
+        candidatas = [f for f in candidatas if f.get("tipo_entidad") != "EQUIPO" or re.search(r"\b(stadium|estadio|camp nou|etihad|bernabeu|team photo|group photo|foto de equipo)\b",f.get("titulo",""),re.I)]
         if fondo_f1_apto(n):
             candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V4"})
         inicio = len(propuestas)
