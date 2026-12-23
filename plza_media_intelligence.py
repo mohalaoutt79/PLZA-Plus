@@ -30,6 +30,9 @@ PROTAGONISTAS = {
     "messi": "Lionel Messi",
     "cristiano ronaldo": "Cristiano Ronaldo",
     "fernando alonso": "Fernando Alonso",
+    "lando norris": "Lando Norris",
+    "darius songaila": "Darius Songaila",
+    "gregor kobel": "Gregor Kobel",
     "carlos sainz": "Carlos Sainz",
     "verstappen": "Max Verstappen",
     "hamilton": "Lewis Hamilton",
@@ -118,7 +121,7 @@ def resolver_nombre(nombre, contexto=""):
             if any(k in descripcion for k in ("desambiguacion", "disambiguation", "wikimedia category", "categoria de wikimedia")):
                 continue
             print("[ENTITY] Candidato:", item.get("id"), etiqueta, descripcion)
-            if not any(k in descripcion for k in ("futbol", "deport", "baloncesto", "tenista", "ciclista", "piloto", "entrenador", "football", "basketball", "sport", "presidente del", "tennis", "motocicl", "barcelona", "club de futbol", "football club")):
+            if not any(k in descripcion for k in ("futbol", "deport", "baloncesto", "tenista", "padel", "ciclista", "piloto", "entrenador", "football", "basketball", "sport", "presidente del", "tennis", "motocicl", "barcelona", "club de futbol", "football club")):
                 continue
             puntos = 5 if normalizar(etiqueta) == normalizar(nombre) else 1
             if any(k in contexto for k in ("liga", "champions", "futbol", "barca")) and any(k in descripcion for k in ("futbol", "football", "barcelona")):
@@ -135,6 +138,7 @@ def resolver_nombre(nombre, contexto=""):
 
 
 DISCIPLINAS = {
+    "padel": r"\b(?:padel|paddle tennis|premier padel|world padel tour)\b",
     "formula 1": r"\b(?:formula 1|formula one|f1|fernando alonso|lando norris|alonso y|verstappen)\b",
     "mma": r"\b(?:mma|ufc|paddy pimblett|tsarukyan|topuria|artes marciales mixtas)\b",
     "futbol": r"\b(?:futbol|football|soccer|laliga|champions|real sociedad|real madrid|manchester city|barca|fc barcelona)\b",
@@ -221,12 +225,6 @@ def detectar_entidades(noticia):
                 conocidos.add(normalizar(nombre))
                 if len(entidades) >= 2:
                     break
-    if not entidades:
-        for alias, consulta in PROTAGONISTAS.items():
-            if re.search(r"\b" + re.escape(alias) + r"\b", normalizar(resumen)):
-                entidades.append({"tipo": "NOMBRE_POR_VERIFICAR", "nombre": consulta})
-                if len(entidades) >= 2:
-                    break
     unicas = list({e.get("qid") or normalizar(e["nombre"]): e for e in entidades}.values())
     return sorted(unicas, key=lambda e: (e["tipo"] == "PROTAGONISTA", bool(e.get("qid"))), reverse=True)
 
@@ -254,6 +252,8 @@ def contexto_foto_valido(noticia, recurso):
     foto = normalizar(" ".join(str(recurso.get(k, "")) for k in ("titulo", "descripcion", "categorias")))
     motor = r"\b(?:motogp|moto2|moto3|motocicl\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling)\b"
     disciplina = disciplina_noticia(noticia)
+    if disciplina == "padel":
+        return bool(re.search(DISCIPLINAS["padel"], foto))
     if disciplina == "futbol":
         if re.search(r"\b(?:olympics|olympic|gymnastics|diving|cyclocross|motogp|comic)\b", foto) and not re.search(DISCIPLINAS["futbol"], foto):
             return False
