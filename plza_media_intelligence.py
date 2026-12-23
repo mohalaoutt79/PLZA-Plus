@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 from functools import lru_cache
 
 from plza_media import buscar_imagenes_wikimedia
-from plza_wikidata import buscar_fotografias_wikidata
+from plza_wikidata import buscar_fotografias_wikidata, obtener_categoria_commons
 
 
 PROTAGONISTAS = {
@@ -192,6 +192,8 @@ def detectar_entidades(noticia):
 def foto_relevante(entidad, recurso):
     nombre = normalizar(entidad["nombre"])
     titulo = normalizar(recurso.get("titulo", ""))
+    if re.search(r"\b(?:chart|graph|diagram|infographic|statistics|ranking|logo|map|flag|grafico|diagrama|estadisticas|escudo|bandera)\b", titulo):
+        return False
     qid = entidad.get("qid")
     if qid and recurso.get("wikidata_id") == qid and recurso.get("metodo_busqueda") == "Wikidata P18":
         return True
@@ -235,6 +237,11 @@ def buscar_recursos_noticia(noticia):
             if alternativa and alternativa != consulta:
                 print("[RECOVERY] Consulta alternativa:", alternativa)
                 candidatas += buscar_imagenes_wikimedia(alternativa)
+        if entidad.get("qid") and not any(foto_relevante(entidad, foto) for foto in candidatas):
+            categoria = obtener_categoria_commons(entidad["qid"])
+            if categoria:
+                print("[RECOVERY] Categoria Commons:", categoria)
+                candidatas += buscar_imagenes_wikimedia(consulta, categoria=categoria)
         print("[RECOVERY] Candidatas brutas:", consulta, len(candidatas))
 
         for recurso in candidatas:
