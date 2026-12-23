@@ -11,16 +11,26 @@ from plza_images import descargar_imagen
 from PIL import Image, ImageDraw, ImageFont, ImageColor, ImageOps
 from plza_media_intelligence import disciplina_noticia
 
-def grafica_f1(n, revision):
-    ruta = Path("f1_01.png")
+CINEMA = {
+    "formula 1": ("FÓRMULA 1","#C92935","f1_01.png"),
+    "futbol": ("FÚTBOL","#167D45","futbol_01.png"),
+    "baloncesto": ("BALONCESTO","#C45B17","baloncesto_01.png"),
+    "tenis": ("TENIS","#397B19","tenis_01.png"),
+    "ciclismo": ("CICLISMO","#087C92","ciclismo_01.png"),
+    "motociclismo": ("MOTOCICLISMO","#C92935","motociclismo_01.png"),
+}
+
+def grafica_cinema(n, revision, deporte):
+    nombre, color, archivo = CINEMA[deporte]
+    ruta = Path(archivo)
     if not ruta.is_file():
-        raise RuntimeError("Falta f1_01.png")
+        raise RuntimeError(f"Falta {ruta}")
     with Image.open(ruta) as original:
         im = ImageOps.fit(original.convert("RGB"), (1080,1350), method=Image.Resampling.LANCZOS)
     sombra = Image.new("RGBA", im.size)
     sd = ImageDraw.Draw(sombra)
-    for y in range(690,1350):
-        sd.line((0,y,1080,y), fill=(8,8,12,int(225*((y-690)/660)**0.8)))
+    for y in range(770,1350):
+        sd.line((0,y,1080,y), fill=(255,255,255,int(255*min(1,(y-770)/100))))
     im = Image.alpha_composite(im.convert("RGBA"), sombra).convert("RGB")
     d = ImageDraw.Draw(im)
     def font(size):
@@ -33,8 +43,8 @@ def grafica_f1(n, revision):
         logo.thumbnail((230,100), Image.Resampling.LANCZOS)
         im.paste(logo,(48,42),logo)
     d = ImageDraw.Draw(im)
-    d.rectangle((48,815,58,855),fill="#FF3838")
-    d.text((74,815),"FÓRMULA 1  /  ACTUALIDAD",font=font(30),fill="white")
+    d.rectangle((48,815,58,855),fill=color)
+    d.text((74,815),nombre+"  /  ACTUALIDAD",font=font(30),fill="#142239")
     for size in range(100,39,-2):
         f=font(size); lines=[]; line=""
         for word in n["titular"].upper().split():
@@ -44,23 +54,28 @@ def grafica_f1(n, revision):
             else: line=test
         lines.append(line)
         if len(lines)<=3 and len(lines)*(size+5)<=310 and all(d.textlength(x,font=f)<=980 for x in lines): break
-    else: raise RuntimeError("Titular F1 no cabe")
+    else: raise RuntimeError("Titular CINEMA no cabe")
     for i,line in enumerate(lines):
-        d.text((48,875+i*(size+5)),line,font=f,fill="white",stroke_width=1,stroke_fill="#111116")
-    d.line((48,1200,1032,1200),fill="#FF3838",width=3)
-    d.text((48,1215),n["fuente"][:65],font=font(24),fill="white")
-    d.text((48,1260),"ILUSTRACIÓN EDITORIAL GENERADA CON IA",font=font(23),fill="white")
-    if revision: d.text((48,1300),"NO PUBLICAR · REVISIÓN",font=font(22),fill="#FF7777")
+        d.text((48,875+i*(size+5)),line,font=f,fill="#142239")
+    d.line((48,1200,1032,1200),fill=color,width=3)
+    d.text((48,1215),n["fuente"][:65],font=font(24),fill="#142239")
+    d.text((48,1260),"ILUSTRACIÓN EDITORIAL GENERADA CON IA",font=font(23),fill="#142239")
+    if revision: d.text((48,1300),"NO PUBLICAR · REVISIÓN",font=font(22),fill="#A12626")
     return im
 
-def fondo_f1_apto(n):
-    titulo = n.get("titular","").lower()
-    return disciplina_noticia(n) == "formula 1" and bool(re.search(r"\b(carrera|circuito|gran premio|clasificaci[oó]n|pole|parrilla|vuelta|monoplaza|neum[aá]ticos)\b",titulo)) and Path("f1_01.png").is_file()
+def fondo_cinema(n):
+    deporte = disciplina_noticia(n)
+    if deporte not in CINEMA or not Path(CINEMA[deporte][2]).is_file():
+        return None
+    if re.search(r"\b(?:acoso|abuso|agresion|violacion|maltrato|denuncia|condena|delito|muerte|fallece|tragedia|carcel|sancion)\b", n.get("titular","").lower()):
+        return None
+    if deporte == "formula 1" and not re.search(r"\b(carrera|circuito|gran premio|clasificaci[oó]n|pole|parrilla|vuelta|monoplaza|neum[aá]ticos)\b",n.get("titular","").lower()):
+        return None
+    return deporte
 
 def grafica(n, revision):
-    if fondo_f1_apto(n):
-        print("[VISUAL] F1 cinematic asset: f1_01.png")
-        return grafica_f1(n, revision)
+    if fondo_cinema(n):
+        return grafica_cinema(n, revision, fondo_cinema(n))
     im = Image.new("RGB", (1080,1350), "#10151d")
     d = ImageDraw.Draw(im)
     deporte = disciplina_noticia(n) or "deportes"
@@ -133,7 +148,7 @@ def grafica(n, revision):
     return im
 
 def codigo(n, f):
-    datos = ["RC3-B2", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen")]
+    datos = ["RC3-CINEMA1", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen","asset_sha256")]
     return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode()).hexdigest()[:24]
 
 def valida(f):
@@ -151,8 +166,13 @@ def ejecutar():
     pendientes = []
     if orden == "PROPUESTAS" and Path("f1_01.png").is_file():
         muestra = {"titular":"Así se prepara un monoplaza para una carrera bajo la lluvia","fuente":"Muestra de composición"}
-        grafica_f1(muestra, True).save(carpeta/"demo_f1.jpg",quality=95)
+        grafica_cinema(muestra, True, "formula 1").save(carpeta/"demo_f1.jpg",quality=95)
         print("[VISUAL] Demo F1 generada; no publicable")
+    if orden == "PROPUESTAS":
+        for deporte, (nombre, color, archivo) in CINEMA.items():
+            if deporte != "formula 1" and Path(archivo).is_file():
+                grafica_cinema({"titular":nombre+": la emoción de una nueva jornada","fuente":"Muestra de composición"},True,deporte).save(carpeta/("demo_"+deporte+".jpg"),quality=94)
+                print("[VISUAL] Demo",deporte)
     noticias = recopilar_noticias()
     print("[APPROVAL] Noticias RSS:", len(noticias), "Enlaces previos:", len(vistos))
     elegibles = 0
@@ -166,15 +186,16 @@ def ejecutar():
         candidatas = buscar_recursos_noticia(n)[:12]
         # Team search is not proof of an individual player's identity.
         candidatas = [f for f in candidatas if f.get("tipo_entidad") != "EQUIPO" or re.search(r"\b(stadium|estadio|camp nou|etihad|bernabeu|team photo|group photo|foto de equipo)\b",f.get("titulo",""),re.I)]
-        if fondo_f1_apto(n):
-            candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V4"})
+        if fondo_cinema(n):
+            asset = Path(CINEMA[fondo_cinema(n)][2])
+            candidatas.insert(0, {"tipo_imagen":"CINEMA_V1","imagen":asset.name,"asset_sha256":hashlib.sha256(asset.read_bytes()).hexdigest()})
         inicio = len(propuestas)
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
                 break
             if orden == "PROPUESTAS" and len(propuestas)-inicio >= 2:
                 break
-            propia = f.get("tipo_imagen") == "GRAFICA_PROPIA_V4"
+            propia = f.get("tipo_imagen") == "CINEMA_V1"
             if not propia:
                 years = [int(y) for y in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", f.get("titulo",""))]
                 if years and max(years) < datetime.now().year - 8:
@@ -188,7 +209,7 @@ def ejecutar():
                 continue
             archivo = carpeta / (id_ + ".jpg")
             if propia:
-                grafica(n, orden=="PROPUESTAS").save(archivo,quality=94)
+                grafica_cinema(n, orden=="PROPUESTAS", fondo_cinema(n)).save(archivo,quality=94)
             else:
                 ruta = descargar_imagen(f["imagen"])
                 if not ruta:
@@ -201,7 +222,7 @@ def ejecutar():
             if clave_enlace(n["enlace"]) in historial_lab(token):
                 raise RuntimeError("Noticia ya publicada")
             if propia:
-                payload = {"content":"Fuente: "+n["fuente"]+(" · Ilustración editorial generada con IA" if f.get("tipo_imagen") == "GRAFICA_PROPIA_V4" else " · Diseño propio PLZA+"),"flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]}]}]}
+                payload = {"content":"Fuente: "+n["fuente"]+(" · Ilustración editorial generada con IA" if f.get("tipo_imagen") == "CINEMA_V1" else " · Diseño propio PLZA+"),"flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]}]}]}
             else:
                 payload = {"content":"Fuente: "+n["fuente"]+" · Foto: "+f["autor"]+" · "+f["licencia"]+" · Adaptación gráfica bajo la misma licencia.","flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]},{"type":2,"style":5,"label":"Créditos","url":f["origen"]},{"type":2,"style":5,"label":"Licencia","url":f["enlace_licencia"]}]}]}
             with archivo.open("rb") as a:
