@@ -1,6 +1,11 @@
 name: PLZA+ CLIPS
 on:
   workflow_dispatch:
+    inputs:
+      modo:
+        type: choice
+        options: [FEED, NATIVO]
+        default: FEED
 permissions:
   contents: read
 jobs:
