@@ -58,6 +58,7 @@ LUGARES = {
 
 EQUIPOS = {
     "real madrid": "Real Madrid football team",
+    "real sociedad": "Real Sociedad football team",
     "trackhouse": "Trackhouse Racing MotoGP",
     "manchester city": "Manchester City football team",
     "manchester united": "Manchester United football team",
@@ -133,6 +134,24 @@ def resolver_nombre(nombre, contexto=""):
         return None
 
 
+DISCIPLINAS = {
+    "futbol": r"\b(?:futbol|football|soccer|laliga|champions|real sociedad|real madrid|manchester city|barca|fc barcelona)\b",
+    "motociclismo": r"\b(?:motogp|moto2|moto3|motocicl\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling)\b",
+    "ciclismo": r"\b(?:ciclismo|cycling|cyclocross|ciclocross|ciclista|loenhout|felipe orts|nieuwenhuis)\b",
+    "tenis": r"\b(?:tenis|tennis|wimbledon|alcaraz|djokovic)\b",
+    "baloncesto": r"\b(?:baloncesto|basketball|nba|acb|lakers)\b"
+}
+
+def disciplina_noticia(noticia):
+    for campo in ("titular", "categorias", "resumen"):
+        texto = normalizar(noticia.get(campo, ""))
+        coincidencias = [d for d, patron in DISCIPLINAS.items() if re.search(patron, texto)]
+        if len(coincidencias) == 1:
+            return coincidencias[0]
+        if len(coincidencias) > 1:
+            return None
+    return None
+
 def detectar_entidades(noticia):
 
     titular = normalizar(
@@ -181,8 +200,8 @@ def detectar_entidades(noticia):
                 # No buscar homonimos sin una entidad deportiva resuelta.
             conocidos.add(normalizar(nombre))
     # Apellidos y nombres de clubes no presentes en el catálogo.
-    if not entidades or not any(e["tipo"] == "PROTAGONISTA" or e.get("qid") for e in entidades):
-        excluir = {"el","la","los","las","un","una","primeras","ya","hoy","ayer","que","como","liga","champions"}
+    if not entidades:
+        excluir = {"salto","oficial","rearme","gigante","lideres","copa","el","la","los","las","un","una","primeras","ya","hoy","ayer","que","como","liga","champions"}
         palabras = re.findall(r"\b[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]{3,}\b", original)
         for palabra in list(dict.fromkeys(palabras))[:5]:
             if normalizar(palabra) in excluir:
@@ -228,7 +247,12 @@ def contexto_foto_valido(noticia, recurso):
     texto = normalizar(" ".join(str(noticia.get(k, "")) for k in ("titular", "resumen", "categorias")))
     foto = normalizar(" ".join(str(recurso.get(k, "")) for k in ("titulo", "descripcion", "categorias")))
     motor = r"\b(?:motogp|moto2|moto3|motocicl\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling)\b"
-    if re.search(motor, texto):
+    disciplina = disciplina_noticia(noticia)
+    if disciplina == "futbol":
+        if re.search(r"\b(?:olympics|olympic|gymnastics|diving|cyclocross|motogp|comic)\b", foto) and not re.search(DISCIPLINAS["futbol"], foto):
+            return False
+        return bool(re.search(DISCIPLINAS["futbol"], foto) or re.search(r"\b(?:match|partido|stadium|estadio|fifa|uefa)\b", foto))
+    if disciplina == "motociclismo":
         return bool(re.search(motor + r"|\b(?:estoril|grand prix|racing|motorrad)\b", foto))
     return True
 
@@ -239,6 +263,7 @@ def buscar_recursos_noticia(noticia):
     if re.search(r"\b(?:acoso|abuso|agresion sexual|violacion|maltrato|denuncia|condena|delito)\b", titular):
         print("[RELEVANCE] Noticia delicada: sin fotografias automaticas")
         return []
+    print("[CONTEXT] Disciplina:", disciplina_noticia(noticia) or "INDETERMINADA")
     entidades = detectar_entidades(noticia)
 
     if not entidades:
