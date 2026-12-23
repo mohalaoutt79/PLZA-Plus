@@ -1,6 +1,11 @@
 name: PLZA+ CLIPS
 on:
   workflow_dispatch:
+    inputs:
+      modo:
+        type: choice
+        options: [FEED, NATIVO]
+        default: FEED
 concurrency:
   group: plza-laboratorio
   cancel-in-progress: false
@@ -17,10 +22,20 @@ jobs:
           python-version: '3.13'
       - run: pip install requests feedparser
       - run: python plza_clips.py
+        if: inputs.modo == 'FEED'
         env:
           PLZA_CLIPS_MODE: TEST
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
+      - name: Instalar FFmpeg
+        if: inputs.modo == 'NATIVO'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Probar reproductor nativo
+        if: inputs.modo == 'NATIVO'
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
+        run: python plza_clips_native.py
       - uses: actions/upload-artifact@v4
         with:
           name: PLZA-Clips
