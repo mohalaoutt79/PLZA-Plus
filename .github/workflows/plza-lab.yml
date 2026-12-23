@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.ventana.outputs.activo == 'true'
         with:
-          ref: 1eeb805b518fca0caa3f8e7d6d98ca7be3327690
+          ref: 6d1736c1f4e8d022045f36f8ec89c93289dbe8f7
           persist-credentials: false
       - uses: actions/setup-python@v5
         if: steps.ventana.outputs.activo == 'true'
@@ -42,14 +42,15 @@ jobs:
         run: |
           curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.ttf -o BarlowCondensed-ExtraBold.ttf
           curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-Medium.ttf -o BarlowCondensed-Medium.ttf
-      - name: Enviar una noticia de prueba
+      - name: Publicar una noticia CINEMA
         if: steps.ventana.outputs.activo == 'true'
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
-        run: python plza_lab.py
+          PLZA_APPROVAL: AUTO CINEMA
+        run: python plza_approval.py
       - uses: actions/upload-artifact@v4
         if: always() && steps.ventana.outputs.activo == 'true'
         with:
           name: PLZA-Laboratorio
-          path: cloud_preview/laboratorio/
+          path: cloud_preview/photo_delivery/
