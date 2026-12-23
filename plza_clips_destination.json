@@ -1,7 +1,7 @@
 {
   "platform": "tiktok",
-  "production_thread_id": "1585427785558790184",
   "lab_channel_id": "1585284327686545458",
   "production_enabled": false,
-  "attachment_only": true
+  "attachment_only": true,
+  "production_channel_id": "1582505292535435434"
 }
