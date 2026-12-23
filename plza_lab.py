@@ -67,7 +67,25 @@ def ejecutar():
     if os.environ.get("PLZA_PHOTO_REVIEW") == "1":
         try:
             from plza_renderer import seleccionar_motor_plza
-            seleccionar_motor_plza({**noticia, **datos, "resumen": noticia.get("resumen", "")}, "generar_editorial")
+            muestras = [noticia]
+            claves = {clave_enlace(noticia["enlace"])}
+            for candidata in noticias:
+                enlace = candidata.get("enlace", "")
+                if not candidata.get("titular") or urlsplit(enlace).scheme != "https":
+                    continue
+                clave = clave_enlace(enlace)
+                if clave in claves:
+                    continue
+                muestras.append(candidata)
+                claves.add(clave)
+                if len(muestras) >= 3:
+                    break
+            for muestra in muestras:
+                print("[PHOTO REVIEW] Muestra:", muestra["titular"])
+                try:
+                    seleccionar_motor_plza({**datos, **muestra, "imagen_autorizada": False}, "generar_editorial")
+                except Exception as error:
+                    print("[PHOTO REVIEW] Muestra fallida:", type(error).__name__)
         except Exception as error:
             print("[PHOTO REVIEW]", type(error).__name__)
     paquete = plza_engine.preparar_paquete_plza(noticia["titular"], [str(ruta)], noticia["fuente"], enlace=noticia["enlace"], prueba=True)
