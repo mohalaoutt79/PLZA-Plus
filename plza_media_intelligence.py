@@ -135,6 +135,8 @@ def resolver_nombre(nombre, contexto=""):
 
 
 DISCIPLINAS = {
+    "formula 1": r"\b(?:formula 1|formula one|f1|fernando alonso|lando norris|alonso y|verstappen)\b",
+    "mma": r"\b(?:mma|ufc|paddy pimblett|tsarukyan|topuria|artes marciales mixtas)\b",
     "futbol": r"\b(?:futbol|football|soccer|laliga|champions|real sociedad|real madrid|manchester city|barca|fc barcelona)\b",
     "motociclismo": r"\b(?:motogp|moto2|moto3|motocicl\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling)\b",
     "ciclismo": r"\b(?:ciclismo|cycling|cyclocross|ciclocross|ciclista|loenhout|felipe orts|nieuwenhuis)\b",
