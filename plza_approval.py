@@ -177,6 +177,8 @@ def clave_evento(n):
     t = re.sub(r"\b(?:en directo|en vivo|minuto a minuto)\b","",t)
     return " ".join(re.findall(r"\w+",t))
 
+from plza_event_photo import buscar_evento, referencias_originales
+
 def ejecutar():
     token = os.environ.get("DISCORD_TOKEN")
     if not token or os.environ.get("PLZA_TEST_CHANNEL_ID") != CANAL_LAB:
@@ -186,6 +188,7 @@ def ejecutar():
     carpeta = Path("cloud_preview/photo_delivery")
     carpeta.mkdir(parents=True, exist_ok=True)
     propuestas = []
+    referencias = []
     pendientes = []
     noticias = recopilar_noticias()
     print("[APPROVAL] Noticias RSS:", len(noticias), "Enlaces previos:", len(vistos))
@@ -213,6 +216,9 @@ def ejecutar():
         candidatas.sort(key=lambda f: (f.get("imagen") == n.get("imagen"), f.get("evidencia_identidad") == "P18", f.get("puntuacion",0)), reverse=True)
         if orden == "AUTO CINEMA":
             candidatas = []
+        if orden == "PROPUESTAS" and not noticia_delicada(n):
+            referencias.extend(referencias_originales(n))
+            candidatas = buscar_evento(n) + candidatas
         inicio = len(propuestas)
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
@@ -279,6 +285,7 @@ def ejecutar():
             pendientes.append({"titular":n["titular"],"enlace":n["enlace"],"motivo":"Sin propuesta visual apta"})
         if orden == "PROPUESTAS" and len(propuestas)>=5:
             break
+    (carpeta/"referencias_originales.json").write_text(json.dumps(referencias,ensure_ascii=False,indent=2),encoding="utf-8")
     (carpeta/"pendientes.json").write_text(json.dumps(pendientes,ensure_ascii=False,indent=2),encoding="utf-8")
     print("[QUALITY] Pendientes:",len(pendientes))
     (carpeta/"propuestas.json").write_text(json.dumps(propuestas,ensure_ascii=False,indent=2),encoding="utf-8")
