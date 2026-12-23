@@ -1,4 +1,4 @@
-import os, json, hashlib, math, random, re
+import os, json, hashlib, math, random, re, unicodedata
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -29,8 +29,8 @@ def grafica_cinema(n, revision, deporte):
         im = ImageOps.fit(original.convert("RGB"), (1080,1350), method=Image.Resampling.LANCZOS)
     sombra = Image.new("RGBA", im.size)
     sd = ImageDraw.Draw(sombra)
-    for y in range(770,1350):
-        sd.line((0,y,1080,y), fill=(255,255,255,int(255*min(1,(y-770)/100))))
+    for y in range(820,1350):
+        sd.line((0,y,1080,y), fill=(255,255,255,int(255*min(1,(y-820)/55))))
     im = Image.alpha_composite(im.convert("RGBA"), sombra).convert("RGB")
     d = ImageDraw.Draw(im)
     def font(size):
@@ -43,9 +43,9 @@ def grafica_cinema(n, revision, deporte):
         logo.thumbnail((230,100), Image.Resampling.LANCZOS)
         im.paste(logo,(48,42),logo)
     d = ImageDraw.Draw(im)
-    d.rectangle((48,815,58,855),fill=color)
-    d.text((74,815),nombre+"  /  ACTUALIDAD",font=font(30),fill="#142239")
-    for size in range(100,39,-2):
+    d.rectangle((48,875,58,905),fill=color)
+    d.text((74,875),nombre+"  /  ACTUALIDAD",font=font(30),fill="#142239")
+    for size in range(88,39,-2):
         f=font(size); lines=[]; line=""
         for word in n["titular"].upper().split():
             test=(line+" "+word).strip()
@@ -53,21 +53,27 @@ def grafica_cinema(n, revision, deporte):
                 lines.append(line); line=word
             else: line=test
         lines.append(line)
-        if len(lines)<=3 and len(lines)*(size+5)<=310 and all(d.textlength(x,font=f)<=980 for x in lines): break
+        if len(lines)<=3 and len(lines)*(size+5)<=260 and all(d.textlength(x,font=f)<=980 for x in lines): break
     else: raise RuntimeError("Titular CINEMA no cabe")
     for i,line in enumerate(lines):
-        d.text((48,875+i*(size+5)),line,font=f,fill="#142239")
+        d.text((48,920+i*(size+5)),line,font=f,fill="#142239")
     d.line((48,1200,1032,1200),fill=color,width=3)
     d.text((48,1215),n["fuente"][:65],font=font(24),fill="#142239")
-    d.text((48,1260),"ILUSTRACIÓN EDITORIAL GENERADA CON IA",font=font(23),fill="#142239")
+    d.text((48,1260),"ILUSTRACIÓN EDITORIAL GENERADA CON IA",font=font(27),fill="#142239")
     if revision: d.text((48,1300),"NO PUBLICAR · REVISIÓN",font=font(22),fill="#A12626")
     return im
+
+def normalizar_texto(t):
+    return "".join(c for c in unicodedata.normalize("NFKD",t.lower()) if not unicodedata.combining(c))
+
+def noticia_delicada(n):
+    return bool(re.search(r"\b(?:acoso|abusos?|agresion(?:es)?|violacion(?:es)?|maltrato|denunci\w*|conden\w*|delitos?|muerte|fallec\w*|tragedia|carcel|sancion\w*|drogas?|trafico|prision|detenid\w*)\b",normalizar_texto(n.get("titular",""))))
 
 def fondo_cinema(n):
     deporte = disciplina_noticia(n)
     if deporte not in CINEMA or not Path(CINEMA[deporte][2]).is_file():
         return None
-    if re.search(r"\b(?:acoso|abuso|agresion|violacion|maltrato|denuncia|condena|delito|muerte|fallece|tragedia|carcel|sancion)\b", n.get("titular","").lower()):
+    if noticia_delicada(n):
         return None
     if deporte == "formula 1" and not re.search(r"\b(carrera|circuito|gran premio|clasificaci[oó]n|pole|parrilla|vuelta|monoplaza|neum[aá]ticos)\b",n.get("titular","").lower()):
         return None
@@ -148,7 +154,7 @@ def grafica(n, revision):
     return im
 
 def codigo(n, f):
-    datos = ["RC3-CINEMA1", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen","asset_sha256")]
+    datos = ["RC3-CINEMA2", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen","asset_sha256")]
     return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode()).hexdigest()[:24]
 
 def valida(f):
@@ -183,7 +189,8 @@ def ejecutar():
             continue
         elegibles += 1
         print("[APPROVAL] Evaluando:", n["titular"])
-        candidatas = buscar_recursos_noticia(n)[:12]
+        candidatas = [] if noticia_delicada(n) else buscar_recursos_noticia(n)[:12]
+        candidatas = [f for f in candidatas if not re.search(r"\b(?:toyota|car|cars|license plate|number plate|matricula|barrio|neighborhood|neighbourhood|street|calle|press room|press conference room|sala de prensa|locker|vestuario)\b",normalizar_texto(f.get("titulo","")))]
         # Team search is not proof of an individual player's identity.
         candidatas = [f for f in candidatas if f.get("tipo_entidad") != "EQUIPO" or re.search(r"\b(stadium|estadio|camp nou|etihad|bernabeu|team photo|group photo|foto de equipo)\b",f.get("titulo",""),re.I)]
         if fondo_cinema(n):
