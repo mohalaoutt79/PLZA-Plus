@@ -22,7 +22,8 @@ def encuadrar(foto, size=(1080,1350), zona=(35,155,1045,800)):
     base = Image.new('RGBA', foto.size, '#101116')
     base.alpha_composite(foto)
     fondo = ImageOps.fit(base.convert('RGB'), size, method=Image.Resampling.LANCZOS)
-    fondo = ImageEnhance.Brightness(fondo.filter(ImageFilter.GaussianBlur(75))).enhance(.38).convert('RGBA')
+    fondo = ImageEnhance.Brightness(fondo.filter(ImageFilter.GaussianBlur(75))).enhance(.25).convert('RGBA')
+    fondo = Image.blend(fondo, Image.new('RGBA', size, '#101116'), .35)
     caras = [] if transparente else rostros(foto)
     # Cover only when all detected faces fit with generous margins and crop is modest.
     escala = max(ancho/foto.width, alto/foto.height)
