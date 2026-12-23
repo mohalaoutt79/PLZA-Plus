@@ -144,6 +144,8 @@ def detectar_entidades(noticia):
                 r"\b" + re.escape(alias) + r"\b"
             )
 
+            if tipo == "EQUIPO" and alias == "barcelona" and re.search(r"\b(?:aeropuerto|ciudad|provincia|puerto) de barcelona\b", titular):
+                continue
             if re.search(patron, titular):
 
                 entidades.append({
@@ -177,8 +179,24 @@ def detectar_entidades(noticia):
     return list({e.get("qid") or normalizar(e["nombre"]): e for e in entidades}.values())
 
 
+def foto_relevante(entidad, recurso):
+    nombre = normalizar(entidad["nombre"])
+    titulo = normalizar(recurso.get("titulo", ""))
+    qid = entidad.get("qid")
+    if qid and recurso.get("wikidata_id") == qid and recurso.get("metodo_busqueda") == "Wikidata P18":
+        return True
+    palabras = re.findall(r"\w+", nombre)
+    genericas = {"football", "team", "basketball", "stadium", "tennis", "courts", "formula", "one", "fc", "cf", "rcd"}
+    palabras = [p for p in palabras if p not in genericas]
+    return bool(palabras) and all(re.search(r"\b" + re.escape(p) + r"\b", titulo) for p in palabras)
+
+
 def buscar_recursos_noticia(noticia):
 
+    titular = normalizar(noticia.get("titular", ""))
+    if re.search(r"\b(?:acoso|abuso|agresion sexual|violacion|maltrato|denuncia|condena|delito)\b", titular):
+        print("[RELEVANCE] Noticia delicada: sin fotografias automaticas")
+        return []
     entidades = detectar_entidades(noticia)
 
     if not entidades:
@@ -229,6 +247,9 @@ def buscar_recursos_noticia(noticia):
                     recurso["puntuacion"] -= 15
             if entidad.get("qid") and recurso.get("wikidata_id") == entidad["qid"]:
                 recurso["puntuacion"] += 35
+            if not foto_relevante(entidad, recurso) or recurso["puntuacion"] < 35:
+                print("[RELEVANCE] Rechazada:", recurso.get("titulo", ""), recurso["puntuacion"])
+                continue
             clave = recurso.get("origen")
             if clave and (clave not in resultados or recurso["puntuacion"] > resultados[clave]["puntuacion"]):
                 resultados[clave] = recurso
