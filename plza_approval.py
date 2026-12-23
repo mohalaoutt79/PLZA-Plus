@@ -214,6 +214,7 @@ def clave_evento(n):
     return " ".join(re.findall(r"\w+",t))
 
 from plza_event_photo import buscar_evento, referencias_originales
+from plza_original import foto_original_autorizada
 from plza_direct import preparar_direct, preparar_clips
 
 def ejecutar():
@@ -264,7 +265,7 @@ def ejecutar():
             candidatas = []
         if orden == "PROPUESTAS" and not noticia_delicada(n):
             referencias.extend(referencias_originales(n))
-            candidatas = buscar_evento(n) + candidatas
+            candidatas = foto_original_autorizada(n) + buscar_evento(n) + candidatas
             candidatas = [f for f in candidatas if not re.search(r"\b(?:monument|monumento|statue|estatua|plaza|square|street|calle|memorial|museum|museo|flag|bandera|logo)\b",normalizar_texto(f.get("titulo","")))]
         inicio = len(propuestas)
         for f in candidatas:
@@ -278,7 +279,7 @@ def ejecutar():
                 if years and max(years) < datetime.now().year - 8:
                     print("[APPROVAL] Archivo antiguo:", f.get("titulo",""))
                     continue
-            if not propia and not valida(f):
+            if not propia and not valida(f) and f not in foto_original_autorizada(n):
                 print("[APPROVAL] Metadatos o licencia no admitidos:", f.get("titulo", ""))
                 continue
             id_ = codigo(n,f)
