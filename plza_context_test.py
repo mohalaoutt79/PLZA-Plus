@@ -22,4 +22,10 @@ assert not foto_relevante(equipo, {"titulo":"Juventus goalkeeper.jpg","categoria
 assert foto_relevante(jugador, {"titulo":"Robert Lewandowski football match.jpg"})
 from plza_approval import grafica
 assert grafica({"titular":"Una nueva jornada de fútbol","fuente":"Prueba"},True).size == (1080,1350)
-print("[REGRESSION] 13 comprobaciones superadas")
+from plza_approval import tipo_noticia, clave_evento
+assert disciplina_noticia({"titular":"La Euroliga pendiente del Real Madrid"}) == "baloncesto"
+assert tipo_noticia({"titular":"El Madrid estudia un fichaje"}) == "FICHAJE"
+assert tipo_noticia({"titular":"Estrella Roja - Baskonia, en directo"}) == "DIRECTO"
+assert clave_evento({"titular":"Estrella Roja - Baskonia, en directo"}) == clave_evento({"titular":"Estrella Roja-Baskonia, en vivo"})
+assert tipo_noticia({"titular":"¿Está dejando de ser intocable Nike?"}) == "MARCA"
+print("[REGRESSION] 18 comprobaciones superadas")
