@@ -4,7 +4,7 @@ on:
     inputs:
       modo:
         type: choice
-        options: [FEED, NATIVO, CLIP]
+        options: [FEED, NATIVO, CLIP, CHECK]
         default: FEED
 concurrency:
   group: plza-laboratorio
@@ -42,7 +42,13 @@ jobs:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           PLZA_TEST_CHANNEL_ID: ${{ secrets.PLZA_TEST_CHANNEL_ID }}
         run: python plza_clips_publish.py
+      - name: Verificar destino sin publicar
+        if: inputs.modo == 'CHECK'
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: python plza_clips_check.py
       - uses: actions/upload-artifact@v4
+        if: inputs.modo != 'CHECK'
         with:
           name: PLZA-Clips
           path: cloud_preview/clips/
