@@ -73,7 +73,24 @@ def diagnosticar_dominios():
     return bool(paginas)
 
 
+def probar_regresion():
+    from unittest.mock import patch
+    from plza_media_intelligence import foto_relevante
+    equipo = {"nombre":"Manchester United football team","tipo":"EQUIPO"}
+    persona = {"nombre":"Felipe Orts","tipo":"NOMBRE_POR_VERIFICAR","qid":"Q21528891"}
+    assert foto_relevante(equipo, {"titulo":"Manchester United vs Tottenham.jpg"})
+    assert not foto_relevante(equipo, {"titulo":"Manchester United badge.jpg"})
+    assert not foto_relevante(equipo, {"titulo":"Manchester United railway station.jpg"})
+    assert not foto_relevante(persona, {"titulo":"San Felipe post office.jpg"})
+    assert foto_relevante(persona, {"titulo":"Cyclocross race.jpg","categoria_qid":"Q21528891"})
+    assert not foto_relevante(persona, {"titulo":"Ranking chart.png","categoria_qid":"Q21528891"})
+    with patch("plza_media_intelligence.detectar_entidades", side_effect=AssertionError("Busqueda inesperada")):
+        assert buscar_recursos_noticia({"titular":"Un jugador denuncia acoso"}) == []
+    print("[REGRESSION] 7/7 pruebas locales superadas")
+
+
 def probar_inteligencia(busqueda_online=True):
+    probar_regresion()
 
     print("PLZA+ INTELLIGENCE TEST v1.3")
 
