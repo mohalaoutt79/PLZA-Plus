@@ -133,7 +133,7 @@ def grafica(n, revision):
     return im
 
 def codigo(n, f):
-    datos = [clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen")]
+    datos = ["RC3", clave_enlace(n["enlace"]), n["titular"], n["fuente"]] + [f.get(k,"") for k in ("imagen","autor","licencia","enlace_licencia","origen","tipo_imagen")]
     return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode()).hexdigest()[:24]
 
 def valida(f):
@@ -148,6 +148,7 @@ def ejecutar():
     carpeta = Path("cloud_preview/photo_delivery")
     carpeta.mkdir(parents=True, exist_ok=True)
     propuestas = []
+    pendientes = []
     if orden == "PROPUESTAS" and Path("f1_01.png").is_file():
         muestra = {"titular":"Así se prepara un monoplaza para una carrera bajo la lluvia","fuente":"Muestra de composición"}
         grafica_f1(muestra, True).save(carpeta/"demo_f1.jpg",quality=95)
@@ -163,11 +164,15 @@ def ejecutar():
         elegibles += 1
         print("[APPROVAL] Evaluando:", n["titular"])
         candidatas = buscar_recursos_noticia(n)[:12]
-        candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V4" if fondo_f1_apto(n) else "GRAFICA_PROPIA_V2"})
+        if fondo_f1_apto(n):
+            candidatas.append({"tipo_imagen":"GRAFICA_PROPIA_V4"})
+        inicio = len(propuestas)
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
                 break
-            propia = f.get("tipo_imagen") in ("GRAFICA_PROPIA_V2","GRAFICA_PROPIA_V4")
+            if orden == "PROPUESTAS" and len(propuestas)-inicio >= 2:
+                break
+            propia = f.get("tipo_imagen") == "GRAFICA_PROPIA_V4"
             if not propia:
                 years = [int(y) for y in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", f.get("titulo",""))]
                 if years and max(years) < datetime.now().year - 8:
@@ -206,8 +211,12 @@ def ejecutar():
                 raise RuntimeError("Respuesta inesperada")
             print("[APPROVAL] Publicada:",m["id"])
             return
-        if orden == "PROPUESTAS" and len(propuestas)>=3:
+        if len(propuestas) == inicio:
+            pendientes.append({"titular":n["titular"],"enlace":n["enlace"],"motivo":"Sin propuesta visual apta"})
+        if orden == "PROPUESTAS" and len(propuestas)>=5:
             break
+    (carpeta/"pendientes.json").write_text(json.dumps(pendientes,ensure_ascii=False,indent=2),encoding="utf-8")
+    print("[QUALITY] Pendientes:",len(pendientes))
     (carpeta/"propuestas.json").write_text(json.dumps(propuestas,ensure_ascii=False,indent=2),encoding="utf-8")
     if orden != "PROPUESTAS":
         raise RuntimeError("Propuesta no disponible o modificada; generar otra revision")
