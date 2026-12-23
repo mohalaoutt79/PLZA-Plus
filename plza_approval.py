@@ -240,11 +240,21 @@ def ejecutar():
             if m.get("channel_id") != CANAL_LAB or not m.get("attachments") or not m.get("id"):
                 raise RuntimeError("Respuesta inesperada")
             print("[APPROVAL] Publicada:",m["id"])
+            import time
             from urllib.parse import quote
             for emoji in ("🩷", "🔁"):
                 try:
                     rr = requests.put(f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages/{m['id']}/reactions/{quote(emoji,safe='')}/@me",headers={"Authorization":f"Bot {token}"},timeout=15,allow_redirects=False)
+                    if rr.status_code == 429:
+                        try:
+                            espera = float(rr.json().get("retry_after", 2))
+                        except (ValueError, TypeError):
+                            espera = 2
+                        if 0 <= espera <= 60:
+                            time.sleep(espera + 0.5)
+                            rr = requests.put(f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages/{m['id']}/reactions/{quote(emoji,safe='')}/@me",headers={"Authorization":f"Bot {token}"},timeout=15,allow_redirects=False)
                     print("[SOCIAL]",emoji,rr.status_code)
+                    time.sleep(1.5)
                 except requests.RequestException:
                     print("[SOCIAL] Reaccion no disponible")
             return
