@@ -233,7 +233,7 @@ def consultar_wikimedia(parametros):
     return None
 
 
-def buscar_imagenes_wikimedia(consulta):
+def buscar_imagenes_wikimedia(consulta, categoria=None):
 
     if not REGISTRY["fuentes"]["wikimedia_commons"]["activo"]:
         return []
@@ -260,7 +260,13 @@ def buscar_imagenes_wikimedia(consulta):
         "maxlag": 5
     }
 
-    paginas = leer_cache(consulta)
+    clave_cache = "categoria:" + categoria if categoria else consulta
+    if categoria:
+        parametros.pop("gsrsearch", None)
+        parametros.pop("gsrnamespace", None)
+        parametros.pop("gsrlimit", None)
+        parametros.update({"generator":"categorymembers","gcmtitle":"Category:" + categoria.removeprefix("Category:"),"gcmnamespace":6,"gcmlimit":min(CONFIG["max_resultados"],50)})
+    paginas = leer_cache(clave_cache)
 
     if paginas is None:
 
@@ -273,7 +279,7 @@ def buscar_imagenes_wikimedia(consulta):
             "query", {}
         ).get("pages", [])
 
-        guardar_cache(consulta, paginas)
+        guardar_cache(clave_cache, paginas)
 
     print("[MEDIA] Resultados recibidos:", len(paginas))
 
@@ -390,6 +396,8 @@ def buscar_imagenes_wikimedia(consulta):
 
         resultados.append({
             "titulo": titulo,
+            "ancho": ancho,
+            "alto": alto,
             "imagen": url,
             "autor": autor,
             "licencia": licencia,
