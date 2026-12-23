@@ -12,6 +12,7 @@ from plza_wikidata import buscar_fotografias_wikidata, obtener_categoria_commons
 
 PROTAGONISTAS = {
     "jenni hermoso": "Jennifer Hermoso",
+    "mcilroy": "Rory McIlroy",
     "maradona": "Diego Maradona",
     "sergio scariolo": "Sergio Scariolo",
     "scariolo": "Sergio Scariolo",
@@ -52,6 +53,7 @@ LUGARES = {
 
 EQUIPOS = {
     "real madrid": "Real Madrid football team",
+    "manchester united": "Manchester United football team",
     "barcelona": "FC Barcelona football team",
     "barca": "FC Barcelona football team",
     "atletico de madrid": "Atletico Madrid football team",
@@ -192,10 +194,12 @@ def detectar_entidades(noticia):
 def foto_relevante(entidad, recurso):
     nombre = normalizar(entidad["nombre"])
     titulo = normalizar(recurso.get("titulo", ""))
-    if re.search(r"\b(?:chart|graph|diagram|infographic|statistics|ranking|logo|map|flag|grafico|diagrama|estadisticas|escudo|bandera)\b", titulo):
+    if re.search(r"\b(?:chart|graph|diagram|infographic|statistics|ranking|logo|map|flag|grafico|diagrama|estadisticas|escudo|bandera|badge|museum|museo|monument|monumento|statue|estatua|railway|station|trophy cabinet|silverware|memorabilia|souvenir)\b", titulo):
         return False
     qid = entidad.get("qid")
     if qid and recurso.get("wikidata_id") == qid and recurso.get("metodo_busqueda") == "Wikidata P18":
+        return True
+    if qid and recurso.get("categoria_qid") == qid:
         return True
     palabras = re.findall(r"\w+", nombre)
     genericas = {"football", "team", "basketball", "stadium", "tennis", "courts", "formula", "one", "fc", "cf", "rcd"}
@@ -241,7 +245,7 @@ def buscar_recursos_noticia(noticia):
             categoria = obtener_categoria_commons(entidad["qid"])
             if categoria:
                 print("[RECOVERY] Categoria Commons:", categoria)
-                candidatas += buscar_imagenes_wikimedia(consulta, categoria=categoria)
+                candidatas += [dict(foto, categoria_qid=entidad["qid"]) for foto in buscar_imagenes_wikimedia(consulta, categoria=categoria)]
         print("[RECOVERY] Candidatas brutas:", consulta, len(candidatas))
 
         for recurso in candidatas:
@@ -270,6 +274,12 @@ def buscar_recursos_noticia(noticia):
                     recurso["puntuacion"] -= 15
             if entidad.get("qid") and recurso.get("wikidata_id") == entidad["qid"]:
                 recurso["puntuacion"] += 35
+            if entidad.get("qid") and recurso.get("categoria_qid") == entidad["qid"]:
+                recurso["puntuacion"] += 20
+            if re.search(r"\b(?:match|training|race|cycling|cyclocross|championship|tournament|partido|entrenamiento|carrera|campeonato|open|cup|tour|vs)\b", titulo_foto):
+                recurso["puntuacion"] += 18
+            if re.search(r"\b(?:trophy|trofeo|building|edificio|entrance|exterior|scarf|shirt|camiseta)\b", titulo_foto):
+                recurso["puntuacion"] -= 25
             umbral = 24 if entidad["tipo"] in ("EQUIPO", "LUGAR") else 35
             if not foto_relevante(entidad, recurso):
                 print("[RELEVANCE] Rechazada por identidad:", recurso.get("titulo", ""))
