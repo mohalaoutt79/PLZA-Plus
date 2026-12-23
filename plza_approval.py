@@ -24,11 +24,19 @@ def ejecutar():
     carpeta = Path("cloud_preview/photo_delivery")
     carpeta.mkdir(parents=True, exist_ok=True)
     propuestas = []
-    for n in recopilar_noticias()[:10]:
+    noticias = recopilar_noticias()
+    print("[APPROVAL] Noticias RSS:", len(noticias), "Enlaces previos:", len(vistos))
+    elegibles = 0
+    for n in noticias:
+        if elegibles >= 20:
+            break
         if not n.get("titular") or not n.get("fuente") or urlsplit(n.get("enlace","")).scheme != "https" or not urlsplit(n["enlace"]).hostname or clave_enlace(n["enlace"]) in vistos:
             continue
+        elegibles += 1
+        print("[APPROVAL] Evaluando:", n["titular"])
         for f in buscar_recursos_noticia(n)[:3]:
             if not valida(f):
+                print("[APPROVAL] Metadatos o licencia no admitidos:", f.get("titulo", ""))
                 continue
             id_ = codigo(n,f)
             if orden != "PROPUESTAS" and orden != "APROBAR " + id_:
@@ -59,7 +67,9 @@ def ejecutar():
     (carpeta/"propuestas.json").write_text(json.dumps(propuestas,ensure_ascii=False,indent=2),encoding="utf-8")
     if orden != "PROPUESTAS":
         raise RuntimeError("Propuesta no disponible o modificada; generar otra revision")
-    print("[APPROVAL] Propuestas:",len(propuestas))
+    print("[APPROVAL] Propuestas:",len(propuestas), "Noticias elegibles evaluadas:", elegibles)
+    if not propuestas:
+        print("[APPROVAL] SIN PROPUESTAS: ninguna foto apta para revision")
 
 if __name__ == "__main__":
     ejecutar()
