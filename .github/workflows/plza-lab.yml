@@ -1,7 +1,5 @@
 name: PLZA+ Laboratorio
 on:
-  schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
     inputs:
       confirmar:
@@ -15,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   laboratorio:
-    if: github.run_attempt == 1 && ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/editorial-v2' && inputs.confirmar == 'LAB'))
+    if: github.run_attempt == 1 && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirmar == 'LAB'
     runs-on: ubuntu-latest
     steps:
       - name: Comprobar ventana de prueba
@@ -23,7 +21,7 @@ jobs:
         env:
           EVENTO: ${{ github.event_name }}
         run: |
-          if [ "$EVENTO" = schedule ] && [ "$(date -u +%s)" -ge "$(date -u -d '2026-12-24 13:38:00 UTC' +%s)" ]; then
+          if [ "$(date -u +%s)" -ge "$(date -u -d '2026-12-24 13:38:00 UTC' +%s)" ]; then
             echo "activo=false" >> "$GITHUB_OUTPUT"
           else
             echo "activo=true" >> "$GITHUB_OUTPUT"
