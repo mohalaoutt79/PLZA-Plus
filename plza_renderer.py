@@ -13,11 +13,11 @@ def componer_editorial(datos, ruta, candidata, revision=True):
     import textwrap
     from plza_framing import encuadrar
     with Image.open(ruta) as im:
-        editorial = encuadrar(im, size=(1080,1350), zona=(0,45,1080,1045)).convert("RGB")
+        editorial = encuadrar(im, size=(1080,1350), zona=(0,0,1080,1100)).convert("RGB")
     sombra = Image.new("RGBA", editorial.size)
     sd = ImageDraw.Draw(sombra)
     for y in range(1350):
-        a = int(245 * max(0, min(1, (y-700)/400)))
+        a = int(245 * max(0, min(1, (y-680)/420)))
         sd.line((0,y,1080,y), fill=(10,12,17,a))
     editorial = Image.alpha_composite(editorial.convert("RGBA"), sombra).convert("RGB")
     lapiz = ImageDraw.Draw(editorial)
@@ -50,11 +50,12 @@ def componer_editorial(datos, ruta, candidata, revision=True):
     from plza_media_intelligence import disciplina_noticia
     disciplina = disciplina_noticia(datos)
     if disciplina:
-        categoria = {"futbol":"FÚTBOL", "motociclismo":"MOTOCICLISMO", "ciclismo":"CICLISMO", "tenis":"TENIS", "baloncesto":"BALONCESTO"}.get(disciplina, categoria)
+        acento = {"formula 1":"#FF3838","motociclismo":"#FF3838","mma":"#BCA0FF","baloncesto":"#FFAA52","ciclismo":"#42D9E8","tenis":"#E9B84D"}.get(disciplina,"#D5FF40")
+        categoria = {"formula 1":"FÓRMULA 1","mma":"MMA","futbol":"FÚTBOL", "motociclismo":"MOTOCICLISMO", "ciclismo":"CICLISMO", "tenis":"TENIS", "baloncesto":"BALONCESTO"}.get(disciplina, categoria)
     try:
         with Image.open(Path(__file__).with_name("logo.png")) as marca:
-            marca = ImageOps.contain(marca.convert("RGBA"), (150, 100))
-        editorial.paste(marca, (35, 28), marca)
+            marca = ImageOps.contain(marca.convert("RGBA"), (230, 100))
+        editorial.paste(marca, (48, 42), marca)
     except (OSError, ValueError):
         lapiz.text((35,30), "PLZA+", font=fuente(43), fill="white", stroke_width=2, stroke_fill="#101116")
     lapiz.rectangle((35,850,45,905), fill=acento)
@@ -64,7 +65,7 @@ def componer_editorial(datos, ruta, candidata, revision=True):
     if medio:
         lapiz.text((35, 1178), "FUENTE: " + medio[:65].upper(), font=fuente(22), fill="#CCCCCC")
     lapiz.line((35,1210,1045,1210), fill=acento, width=3)
-    for tamano in range(82, 11, -2):
+    for tamano in range(100, 39, -2):
         f = fuente(tamano)
         lineas = []
         linea = ""
@@ -79,9 +80,9 @@ def componer_editorial(datos, ruta, candidata, revision=True):
             lineas.append(linea)
         bloque = "\n".join(lineas)
         caja = lapiz.multiline_textbbox((0,0), bloque, font=f, spacing=5)
-        if caja[3]-caja[1] <= 250 and caja[2]-caja[0] <= 1000:
+        if len(lineas) <= 3 and caja[3]-caja[1] <= 250 and caja[2]-caja[0] <= 1000:
             break
-    if caja[3]-caja[1] > 250 or caja[2]-caja[0] > 1000:
+    if len(lineas) > 3 or caja[3]-caja[1] > 250 or caja[2]-caja[0] > 1000:
         raise ValueError("Titular no cabe")
     lapiz.multiline_text((35-caja[0], 925-caja[1]), bloque, font=f, fill="white", spacing=5)
     assert 925+caja[3]-caja[1] <= 1175
