@@ -302,7 +302,7 @@ def buscar_recursos_noticia(noticia):
             if alternativa and alternativa != consulta:
                 print("[RECOVERY] Consulta alternativa:", alternativa)
                 candidatas += buscar_imagenes_wikimedia(alternativa)
-        if entidad.get("qid") and not any(foto_relevante(entidad, foto) for foto in candidatas):
+        if entidad.get("qid"):
             categoria = obtener_categoria_commons(entidad["qid"])
             if categoria:
                 print("[RECOVERY] Categoria Commons:", categoria)
@@ -344,7 +344,7 @@ def buscar_recursos_noticia(noticia):
             if re.search(r"\b(?:trophy|trofeo|building|edificio|entrance|exterior|scarf|shirt|camiseta)\b", titulo_foto):
                 recurso["puntuacion"] -= 25
             umbral = 24 if entidad["tipo"] in ("EQUIPO", "LUGAR") else 35
-            if not contexto_foto_valido(noticia, recurso):
+            if recurso["evidencia_identidad"] != "P18" and not contexto_foto_valido(noticia, recurso):
                 print("[CONTEXT] Rechazada:", recurso.get("titulo", ""))
                 continue
             if not foto_relevante(entidad, recurso):
