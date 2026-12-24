@@ -400,6 +400,7 @@ def buscar_imagenes_wikimedia(consulta, categoria=None):
             "alto": alto,
             "imagen": url,
             "autor": autor,
+            "fecha_foto": obtener_metadato(metadatos, "DateTimeOriginal") or obtener_metadato(metadatos, "DateTime") or obtener_metadato(metadatos, "DateTimeMetadata"),
             "licencia": licencia,
             "enlace_licencia": enlace_licencia,
             "origen": origen,
