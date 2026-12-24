@@ -248,19 +248,22 @@ def foto_relevante(entidad, recurso):
 
 
 def contexto_foto_valido(noticia, recurso):
-    texto = normalizar(" ".join(str(noticia.get(k, "")) for k in ("titular", "resumen", "categorias")))
+    # La disciplina de la noticia y la de la foto deben coincidir.
+    # Si Commons/Wikidata no aporta metadatos deportivos verificables, se rechaza.
     foto = normalizar(" ".join(str(recurso.get(k, "")) for k in ("titulo", "descripcion", "categorias")))
-    motor = r"\b(?:motogp|moto2|moto3|motocicl\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling)\b"
     disciplina = disciplina_noticia(noticia)
-    if disciplina == "padel":
-        return bool(re.search(DISCIPLINAS["padel"], foto))
-    if disciplina == "futbol":
-        if re.search(r"\b(?:olympics|olympic|gymnastics|diving|cyclocross|motogp|comic)\b", foto) and not re.search(DISCIPLINAS["futbol"], foto):
-            return False
-        return bool(re.search(DISCIPLINAS["futbol"], foto) or re.search(r"\b(?:match|partido|stadium|estadio|fifa|uefa)\b", foto))
-    if disciplina == "motociclismo":
-        return bool(re.search(motor + r"|\b(?:estoril|grand prix|racing|motorrad)\b", foto))
-    return True
+    patrones_foto = {
+        "padel": r"\\b(?:padel|paddle tennis|premier padel|world padel tour)\\b",
+        "formula 1": r"\\b(?:formula 1|formula one|f1|grand prix|formula racing|fia formula one)\\b",
+        "mma": r"\\b(?:mma|ufc|mixed martial arts|artes marciales mixtas|octagon|octagono|bellator|pfl)\\b",
+        "futbol": r"\\b(?:futbol|football|soccer|laliga|champions league|fifa|uefa|stadium|stadion|estadio|footballer|soccer player)\\b",
+        "motociclismo": r"\\b(?:motogp|moto2|moto3|motocicl\\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling|motorbike|motorbike racing)\\b",
+        "ciclismo": r"\\b(?:ciclismo|cycling|cyclist|cyclocross|ciclocross|tour de france|uelta|giro d'italia|vuelta a espana)\\b",
+        "tenis": r"\\b(?:tenis|tennis|wimbledon|atp|wta|roland garros|us open|tennis player)\\b",
+        "baloncesto": r"\\b(?:baloncesto|basketball|nba|acb|euroliga|euroleague|eurocup|liga endesa|basketball player)\\b",
+    }
+    patron = patrones_foto.get(disciplina)
+    return bool(patron and re.search(patron, foto))
 
 
 def buscar_recursos_noticia(noticia):
@@ -344,7 +347,7 @@ def buscar_recursos_noticia(noticia):
             if re.search(r"\b(?:trophy|trofeo|building|edificio|entrance|exterior|scarf|shirt|camiseta)\b", titulo_foto):
                 recurso["puntuacion"] -= 25
             umbral = 24 if entidad["tipo"] in ("EQUIPO", "LUGAR") else 35
-            if recurso["evidencia_identidad"] != "P18" and not contexto_foto_valido(noticia, recurso):
+            if not contexto_foto_valido(noticia, recurso):
                 print("[CONTEXT] Rechazada:", recurso.get("titulo", ""))
                 continue
             if not foto_relevante(entidad, recurso):
