@@ -258,7 +258,7 @@ def contexto_foto_valido(noticia, recurso):
         "mma": r"\\b(?:mma|ufc|mixed martial arts|artes marciales mixtas|octagon|octagono|bellator|pfl)\\b",
         "futbol": r"\\b(?:futbol|football|soccer|laliga|champions league|fifa|uefa|stadium|stadion|estadio|footballer|soccer player)\\b",
         "motociclismo": r"\\b(?:motogp|moto2|moto3|motocicl\\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling|motorbike|motorbike racing)\\b",
-        "ciclismo": r"\\b(?:ciclismo|cycling|cyclist|cyclocross|ciclocross|tour de france|uelta|giro d'italia|vuelta a espana)\\b",
+        "ciclismo": r"\\b(?:ciclismo|cycling|cyclist|cyclocross|ciclocross|tour de france|vuelta|giro d'italia|vuelta a espana)\\b",
         "tenis": r"\\b(?:tenis|tennis|wimbledon|atp|wta|roland garros|us open|tennis player)\\b",
         "baloncesto": r"\\b(?:baloncesto|basketball|nba|acb|euroliga|euroleague|eurocup|liga endesa|basketball player)\\b",
     }
