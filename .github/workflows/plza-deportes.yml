@@ -1,0 +1,33 @@
+name: PLZA+ Deportes Automatico
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: plza-laboratorio
+  cancel-in-progress: false
+jobs:
+  deportes:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ef5e6aa312370010230020039bdb7c858a384ac7
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt ipython
+      - name: Instalar tipografias
+        run: |
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.ttf -o BarlowCondensed-ExtraBold.ttf
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-Medium.ttf -o BarlowCondensed-Medium.ttf
+      - name: Publicar noticia con fotografia
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          PLZA_APPROVAL: DEPORTES FOTO
+        run: python plza_approval.py
