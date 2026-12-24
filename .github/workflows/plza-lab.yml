@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   laboratorio:
-    if: github.ref == 'refs/heads/feature/editorial-v2' && (inputs.confirmar == 'DEPORTES PILOTO' || inputs.confirmar == 'DIRECT' || inputs.confirmar == 'LAB' || inputs.confirmar == 'APROBAR VINGEGAARD' || inputs.confirmar == 'APROBAR RSS VINGEGAARD' || inputs.confirmar == 'AUTO CINEMA' || inputs.confirmar == 'PROPUESTAS' || startsWith(inputs.confirmar, 'APROBAR ')) && github.run_attempt == 1
+    if: github.ref == 'refs/heads/feature/editorial-v2' && (inputs.confirmar == 'DEPORTES FOTO' || inputs.confirmar == 'DEPORTES PILOTO' || inputs.confirmar == 'DIRECT' || inputs.confirmar == 'LAB' || inputs.confirmar == 'APROBAR VINGEGAARD' || inputs.confirmar == 'APROBAR RSS VINGEGAARD' || inputs.confirmar == 'AUTO CINEMA' || inputs.confirmar == 'PROPUESTAS' || startsWith(inputs.confirmar, 'APROBAR ')) && github.run_attempt == 1
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,6 +68,12 @@ jobs:
           PLZA_APPROVAL: DEPORTES PILOTO
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: python plza_direct.py
+      - name: Publicar tarjeta personalizada en DEPORTES
+        if: inputs.confirmar == 'DEPORTES FOTO'
+        env:
+          PLZA_APPROVAL: DEPORTES FOTO
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: python plza_approval.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
