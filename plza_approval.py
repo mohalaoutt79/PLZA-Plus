@@ -214,6 +214,26 @@ def tipo_noticia(n):
     ]
     return next((nombre for nombre, patron in reglas if re.search(patron,t)), "ACTUALIDAD")
 
+def comentario_editorial(n):
+    deporte = disciplina_noticia(n)
+    emoji = {"futbol":"⚽","baloncesto":"🏀","tenis":"🎾","ciclismo":"🚴","formula 1":"🏎️","motociclismo":"🏍️"}.get(deporte,"📰")
+    tipo = tipo_noticia(n)
+    titular = n.get("titular","")
+    if "?" in titular:
+        frase = "Un tema que da para debatir. ¿Qué opináis?"
+    else:
+        opciones = {
+            "FICHAJE": "¿Qué os parece este movimiento del mercado?",
+            "RESULTADO": "¿Qué valoración hacéis del resultado?",
+            "DECLARACION": "¿Estáis de acuerdo con estas declaraciones?",
+            "DIRECTO": "Seguid la actualidad en el enlace de la noticia.",
+            "MARCA": "¿Qué opináis de esta novedad?",
+            "LESION": "Pendientes de las próximas novedades.",
+            "ACTUALIDAD": "¿Qué os parece esta noticia?"
+        }
+        frase = opciones.get(tipo, opciones["ACTUALIDAD"])
+    return emoji + " " + frase
+
 def clave_evento(n):
     t = normalizar_texto(n.get("titular",""))
     t = re.sub(r"\b(?:en directo|en vivo|minuto a minuto)\b","",t)
@@ -316,7 +336,7 @@ def ejecutar():
             if propia:
                 payload = {"content":"Fuente: "+n["fuente"]+(" · Ilustración editorial generada con IA" if f.get("tipo_imagen") == "CINEMA_V1" else " · Diseño propio PLZA+"),"flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]}]}]}
             else:
-                payload = {"content":"**PLZA+ | ACTUALIDAD DEPORTIVA**\n📰 "+n["fuente"]+"\n-# 📷 "+f["autor"]+" · "+f["licencia"]+" · Imagen adaptada bajo la misma licencia.","flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]},{"type":2,"style":5,"label":"Créditos","url":f["origen"]},{"type":2,"style":5,"label":"Licencia","url":f["enlace_licencia"]}]}]}
+                payload = {"content":comentario_editorial(n)+"\n-# Fuente: "+n["fuente"]+" · 📷 "+f["autor"]+" · "+f["licencia"]+" · Imagen adaptada bajo la misma licencia.","flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]},{"type":2,"style":5,"label":"Créditos","url":f["origen"]},{"type":2,"style":5,"label":"Licencia","url":f["enlace_licencia"]}]}]}
             with archivo.open("rb") as a:
                 r = requests.post(f"https://discord.com/api/v10/channels/{canal}/messages",headers={"Authorization":f"Bot {token}"},data={"payload_json":json.dumps(payload)},files={"files[0]":(archivo.name,a,"image/jpeg")},timeout=(10,60),allow_redirects=False)
             if r.status_code not in (200,201):
