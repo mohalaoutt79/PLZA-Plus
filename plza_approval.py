@@ -246,7 +246,7 @@ from plza_direct import preparar_direct, preparar_clips
 def ejecutar():
     token = os.environ.get("DISCORD_TOKEN")
     orden = os.environ.get("PLZA_APPROVAL","")
-    canal = "1582505292535435434" if orden == "DEPORTES FOTO" else CANAL_LAB
+    canal = "1585618550763294872" if orden == "DEPORTES FOTO" else CANAL_LAB
     if not token or (orden != "DEPORTES FOTO" and os.environ.get("PLZA_TEST_CHANNEL_ID") != CANAL_LAB):
         raise RuntimeError("Canal incorrecto")
     vistos = historial_lab(token, canal)
