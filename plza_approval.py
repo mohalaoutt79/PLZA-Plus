@@ -219,10 +219,11 @@ from plza_direct import preparar_direct, preparar_clips
 
 def ejecutar():
     token = os.environ.get("DISCORD_TOKEN")
-    if not token or os.environ.get("PLZA_TEST_CHANNEL_ID") != CANAL_LAB:
-        raise RuntimeError("Canal incorrecto")
     orden = os.environ.get("PLZA_APPROVAL","")
-    vistos = historial_lab(token)
+    canal = "1582505292535435434" if orden == "DEPORTES FOTO" else CANAL_LAB
+    if not token or (orden != "DEPORTES FOTO" and os.environ.get("PLZA_TEST_CHANNEL_ID") != CANAL_LAB):
+        raise RuntimeError("Canal incorrecto")
+    vistos = historial_lab(token, canal)
     carpeta = Path("cloud_preview/photo_delivery")
     carpeta.mkdir(parents=True, exist_ok=True)
     propuestas = []
@@ -255,13 +256,13 @@ def ejecutar():
         tipo = tipo_noticia(n)
         print("[EVENT]", tipo, n["titular"])
         print("[APPROVAL] Evaluando:", n["titular"])
-        candidatas = [] if noticia_delicada(n) else buscar_recursos_noticia(n)[:12]
+        candidatas = [] if noticia_delicada(n) or orden == "DEPORTES FOTO" else buscar_recursos_noticia(n)[:12]
         candidatas = [f for f in candidatas if not re.search(r"\b(?:toyota|car|cars|license plate|number plate|matricula|barrio|neighborhood|neighbourhood|street|calle|press room|press conference room|sala de prensa|locker|vestuario)\b",normalizar_texto(f.get("titulo","")))]
         # Only real photographs of named protagonists, for human review.
         # An RSS image URL alone does not establish reuse rights.
         candidatas = [f for f in candidatas if f.get("tipo_entidad") in ("PROTAGONISTA","NOMBRE_POR_VERIFICAR") and f.get("evidencia_identidad") in ("P18","CATEGORIA")]
         candidatas.sort(key=lambda f: (f.get("imagen") == n.get("imagen"), f.get("evidencia_identidad") == "P18", f.get("puntuacion",0)), reverse=True)
-        if orden == "AUTO CINEMA":
+        if orden in ("AUTO CINEMA", "DEPORTES FOTO"):
             candidatas = [] if noticia_delicada(n) else foto_original_autorizada(n)
         if (orden == "PROPUESTAS" or orden.startswith("APROBAR ")) and not noticia_delicada(n):
             referencias.extend(referencias_originales(n))
@@ -283,7 +284,7 @@ def ejecutar():
                 print("[APPROVAL] Metadatos o licencia no admitidos:", f.get("titulo", ""))
                 continue
             id_ = codigo(n,f)
-            if orden not in ("PROPUESTAS", "AUTO CINEMA") and orden != "APROBAR " + id_:
+            if orden not in ("PROPUESTAS", "AUTO CINEMA", "DEPORTES FOTO") and orden != "APROBAR " + id_:
                 continue
             archivo = carpeta / (id_ + ".jpg")
             if propia:
@@ -301,25 +302,25 @@ def ejecutar():
             if orden == "PROPUESTAS":
                 print("[APPROVAL] APROBAR",id_,n["titular"])
                 continue
-            if clave_enlace(n["enlace"]) in historial_lab(token):
+            if clave_enlace(n["enlace"]) in historial_lab(token, canal):
                 raise RuntimeError("Noticia ya publicada")
             if propia:
                 payload = {"content":"Fuente: "+n["fuente"]+(" · Ilustración editorial generada con IA" if f.get("tipo_imagen") == "CINEMA_V1" else " · Diseño propio PLZA+"),"flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]}]}]}
             else:
                 payload = {"content":"Fuente: "+n["fuente"]+" · Foto: "+f["autor"]+" · "+f["licencia"]+" · Adaptación gráfica bajo la misma licencia.","flags":4,"allowed_mentions":{"parse":[]},"nonce":hashlib.sha256(clave_enlace(n["enlace"]).encode()).hexdigest()[:25],"enforce_nonce":True,"components":[{"type":1,"components":[{"type":2,"style":5,"label":"Leer noticia completa","url":n["enlace"]},{"type":2,"style":5,"label":"Créditos","url":f["origen"]},{"type":2,"style":5,"label":"Licencia","url":f["enlace_licencia"]}]}]}
             with archivo.open("rb") as a:
-                r = requests.post(f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages",headers={"Authorization":f"Bot {token}"},data={"payload_json":json.dumps(payload)},files={"files[0]":(archivo.name,a,"image/jpeg")},timeout=(10,60),allow_redirects=False)
+                r = requests.post(f"https://discord.com/api/v10/channels/{canal}/messages",headers={"Authorization":f"Bot {token}"},data={"payload_json":json.dumps(payload)},files={"files[0]":(archivo.name,a,"image/jpeg")},timeout=(10,60),allow_redirects=False)
             if r.status_code not in (200,201):
                 raise RuntimeError(f"Discord HTTP {r.status_code}")
             m = r.json()
-            if m.get("channel_id") != CANAL_LAB or not m.get("attachments") or not m.get("id"):
+            if m.get("channel_id") != canal or not m.get("attachments") or not m.get("id"):
                 raise RuntimeError("Respuesta inesperada")
             print("[APPROVAL] Publicada:",m["id"])
             import time
             from urllib.parse import quote
             for emoji in ("🩷", "🔁"):
                 try:
-                    rr = requests.put(f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages/{m['id']}/reactions/{quote(emoji,safe='')}/@me",headers={"Authorization":f"Bot {token}"},timeout=15,allow_redirects=False)
+                    rr = requests.put(f"https://discord.com/api/v10/channels/{canal}/messages/{m['id']}/reactions/{quote(emoji,safe='')}/@me",headers={"Authorization":f"Bot {token}"},timeout=15,allow_redirects=False)
                     if rr.status_code == 429:
                         try:
                             espera = float(rr.json().get("retry_after", 2))
@@ -327,7 +328,7 @@ def ejecutar():
                             espera = 2
                         if 0 <= espera <= 60:
                             time.sleep(espera + 0.5)
-                            rr = requests.put(f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages/{m['id']}/reactions/{quote(emoji,safe='')}/@me",headers={"Authorization":f"Bot {token}"},timeout=15,allow_redirects=False)
+                            rr = requests.put(f"https://discord.com/api/v10/channels/{canal}/messages/{m['id']}/reactions/{quote(emoji,safe='')}/@me",headers={"Authorization":f"Bot {token}"},timeout=15,allow_redirects=False)
                     print("[SOCIAL]",emoji,rr.status_code)
                     time.sleep(1.5)
                 except requests.RequestException:
