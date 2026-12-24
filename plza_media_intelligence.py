@@ -253,14 +253,14 @@ def contexto_foto_valido(noticia, recurso):
     foto = normalizar(" ".join(str(recurso.get(k, "")) for k in ("titulo", "descripcion", "categorias")))
     disciplina = disciplina_noticia(noticia)
     patrones_foto = {
-        "padel": r"\\b(?:padel|paddle tennis|premier padel|world padel tour)\\b",
-        "formula 1": r"\\b(?:formula 1|formula one|f1|grand prix|formula racing|fia formula one)\\b",
-        "mma": r"\\b(?:mma|ufc|mixed martial arts|artes marciales mixtas|octagon|octagono|bellator|pfl)\\b",
-        "futbol": r"\\b(?:futbol|football|soccer|laliga|champions league|fifa|uefa|stadium|stadion|estadio|footballer|soccer player)\\b",
-        "motociclismo": r"\\b(?:motogp|moto2|moto3|motocicl\\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling|motorbike|motorbike racing)\\b",
-        "ciclismo": r"\\b(?:ciclismo|cycling|cyclist|cyclocross|ciclocross|tour de france|vuelta|giro d'italia|vuelta a espana)\\b",
-        "tenis": r"\\b(?:tenis|tennis|wimbledon|atp|wta|roland garros|us open|tennis player)\\b",
-        "baloncesto": r"\\b(?:baloncesto|basketball|nba|acb|euroliga|euroleague|eurocup|liga endesa|basketball player)\\b",
+        "padel": r"\b(?:padel|paddle tennis|premier padel|world padel tour)\\b",
+        "formula 1": r"\b(?:formula 1|formula one|f1|grand prix|formula racing|fia formula one)\\b",
+        "mma": r"\b(?:mma|ufc|mixed martial arts|artes marciales mixtas|octagon|octagono|bellator|pfl)\\b",
+        "futbol": r"\b(?:futbol|football|soccer|laliga|champions league|fifa|uefa|stadium|stadion|estadio|footballer|soccer player)\\b",
+        "motociclismo": r"\b(?:motogp|moto2|moto3|motocicl\\w*|trackhouse|fim cev|superbike|motorcycle|motorcycling|motorbike|motorbike racing)\\b",
+        "ciclismo": r"\b(?:ciclismo|cycling|cyclist|cyclocross|ciclocross|tour de france|vuelta|giro d'italia|vuelta a espana)\\b",
+        "tenis": r"\b(?:tenis|tennis|wimbledon|atp|wta|roland garros|us open|tennis player)\\b",
+        "baloncesto": r"\b(?:baloncesto|basketball|nba|acb|euroliga|euroleague|eurocup|liga endesa|basketball player)\\b",
     }
     patron = patrones_foto.get(disciplina)
     return bool(patron and re.search(patron, foto))
@@ -339,7 +339,18 @@ def buscar_recursos_noticia(noticia):
                 if any(p in titulo_foto for p in ("team photo", "group photo", "foto de equipo")):
                     recurso["puntuacion"] -= 15
             if entidad.get("qid") and recurso.get("wikidata_id") == entidad["qid"]:
-                recurso["puntuacion"] += 35
+                recurso["puntuacion"] += 45
+            # Favorecer fotografías recientes y penalizar material claramente antiguo.
+            fecha_foto = str(recurso.get("fecha_foto", ""))
+            anios = [int(y) for y in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", fecha_foto)]
+            if anios:
+                antiguedad = datetime.now().year - max(anios)
+                if antiguedad <= 1:
+                    recurso["puntuacion"] += 20
+                elif antiguedad <= 3:
+                    recurso["puntuacion"] += 8
+                elif antiguedad >= 5:
+                    recurso["puntuacion"] -= 25
             if entidad.get("qid") and recurso.get("categoria_qid") == entidad["qid"]:
                 recurso["puntuacion"] += 20
             if re.search(r"\b(?:match|training|race|cycling|cyclocross|championship|tournament|partido|entrenamiento|carrera|campeonato|open|cup|tour|vs)\b", titulo_foto):
