@@ -66,10 +66,16 @@ def grafica_cinema(n, revision, deporte):
 def grafica_foto(n, ruta, candidata, revision=True):
     deporte = disciplina_noticia(n) or ("futbol" if re.search(r"\blewandowski\b", n.get("titular",""), re.I) else "deportes")
     nombre, color, _ = CINEMA.get(deporte, ("DEPORTES","#142239",""))
+    color = "#D5FF40"
     with Image.open(ruta) as original:
-        im = Image.new("RGB",(1080,1350),"white")
+        im = Image.new("RGB",(1080,1350),"#10151d")
         foto = ImageOps.fit(ImageOps.exif_transpose(original).convert("RGB"),(1080,850),method=Image.Resampling.LANCZOS)
         im.paste(foto,((1080-foto.width)//2,(850-foto.height)//2))
+    fade = ImageDraw.Draw(im)
+    for y in range(720,850):
+        alpha = (y-720)/129
+        strip = im.crop((0,y,1080,y+1))
+        im.paste(Image.blend(strip, Image.new("RGB",strip.size,"#10151d"),alpha),(0,y))
     def font(size):
         p = Path("BarlowCondensed-ExtraBold.ttf")
         return ImageFont.truetype(str(p) if p.is_file() else "DejaVuSans-Bold.ttf",size)
@@ -79,7 +85,7 @@ def grafica_foto(n, ruta, candidata, revision=True):
         im.paste(logo,(48,42),logo)
     d = ImageDraw.Draw(im)
     d.rectangle((48,875,58,905),fill=color)
-    d.text((74,875),nombre+"  /  FOTO DE ARCHIVO",font=font(30),fill="#142239")
+    d.text((74,875),nombre+"  /  FOTO DE ARCHIVO",font=font(30),fill=color)
     for size in range(88,19,-2):
         f=font(size); lines=[]; line=""
         for word in n["titular"].upper().split():
@@ -91,12 +97,12 @@ def grafica_foto(n, ruta, candidata, revision=True):
         if len(lines)*(size+5)<=255 and all(d.textlength(x,font=f)<=980 for x in lines): break
     else: raise RuntimeError("Titular no cabe")
     for i,line in enumerate(lines):
-        d.text((48,920+i*(size+5)),line,font=f,fill="#142239")
+        d.text((48,920+i*(size+5)),line,font=f,fill="white")
     d.line((48,1200,1032,1200),fill=color,width=3)
-    d.text((48,1215),n["fuente"][:65],font=font(24),fill="#142239")
+    d.text((48,1215),n["fuente"][:65],font=font(24),fill="white")
     credito = candidata["autor"]+" · "+candidata["licencia"]
-    d.text((48,1255),credito[:95],font=font(22),fill="#142239")
-    d.text((48,1300),"NO PUBLICAR · REVISIÓN" if revision else "PLZA+ · FOTO DE ARCHIVO",font=font(22),fill="#142239")
+    d.text((48,1255),credito[:95],font=font(22),fill="white")
+    d.text((48,1300),"NO PUBLICAR · REVISIÓN" if revision else "PLZA+ · FOTO DE ARCHIVO",font=font(22),fill="white")
     return im
 
 def normalizar_texto(t):
@@ -274,6 +280,8 @@ def ejecutar():
                 break
             if orden == "PROPUESTAS" and len(propuestas)-inicio >= 1:
                 break
+            if re.search(r"\b(?:evolucion|clasificacion|ranking|rankings|estadistica\w*|statistics|chart|graph|grafica|grafico|diagram\w*|puntos fifa|mapa|map|logo|escudo)\b", normalizar_texto(f.get("titulo",""))) or urlsplit(f.get("imagen","")).path.lower().endswith((".svg",".png",".gif")):
+                continue
             propia = f.get("tipo_imagen") == "CINEMA_V1"
             if not propia:
                 years = [int(y) for y in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", f.get("titulo",""))]
