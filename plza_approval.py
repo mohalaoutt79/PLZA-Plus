@@ -265,7 +265,7 @@ def ejecutar():
             candidatas = [] if noticia_delicada(n) else foto_original_autorizada(n)
         if (orden == "PROPUESTAS" or orden.startswith("APROBAR ")) and not noticia_delicada(n):
             referencias.extend(referencias_originales(n))
-            candidatas = foto_original_autorizada(n) + buscar_evento(n) + candidatas
+            candidatas = foto_original_autorizada(n) + [f for f in candidatas if f.get("evidencia_identidad") == "P18" and f.get("qid_sugerido") and f.get("wikidata_id") == f.get("qid_sugerido")]
             candidatas = [f for f in candidatas if not re.search(r"\b(?:monument|monumento|statue|estatua|plaza|square|street|calle|memorial|museum|museo|flag|bandera|logo)\b",normalizar_texto(f.get("titulo","")))]
         inicio = len(propuestas)
         for f in candidatas:
