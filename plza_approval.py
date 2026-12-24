@@ -272,8 +272,9 @@ def ejecutar():
             candidatas = [] if noticia_delicada(n) else foto_original_autorizada(n)
         if (orden in ("PROPUESTAS", "DEPORTES FOTO") or orden.startswith("APROBAR ")) and not noticia_delicada(n):
             referencias.extend(referencias_originales(n))
-            candidatas = foto_original_autorizada(n) + [f for f in candidatas if f.get("qid_sugerido") and ((f.get("evidencia_identidad") == "P18" and f.get("wikidata_id") == f.get("qid_sugerido")) or (f.get("evidencia_identidad") == "CATEGORIA" and f.get("categoria_qid") == f.get("qid_sugerido")) or (f.get("evidencia_identidad") == "METADATOS_TITULO" and f.get("puntuacion",0) >= 55))]
+            candidatas = foto_original_autorizada(n) + [f for f in candidatas if ((f.get("qid_sugerido") and f.get("evidencia_identidad") == "P18" and f.get("wikidata_id") == f.get("qid_sugerido")) or (f.get("qid_sugerido") and f.get("evidencia_identidad") == "CATEGORIA" and f.get("categoria_qid") == f.get("qid_sugerido")) or (f.get("evidencia_identidad") == "METADATOS_TITULO" and f.get("puntuacion",0) >= 55))]
             candidatas = [f for f in candidatas if not re.search(r"\b(?:monument|monumento|statue|estatua|plaza|square|street|calle|memorial|museum|museo|flag|bandera|logo)\b",normalizar_texto(f.get("titulo","")))]
+        print("[QUALITY] Candidatas tras filtro editorial:", len(candidatas))
         inicio = len(propuestas)
         for f in candidatas:
             if orden == "PROPUESTAS" and len(propuestas) >= 5:
@@ -285,7 +286,7 @@ def ejecutar():
             propia = f.get("tipo_imagen") == "CINEMA_V1"
             if not propia:
                 years = [int(y) for y in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", f.get("titulo",""))]
-                if years and max(years) < datetime.now().year - 4:
+                if years and max(years) < datetime.now().year - 10:
                     print("[APPROVAL] Archivo antiguo:", f.get("titulo",""))
                     continue
             if not propia and not valida(f) and f not in foto_original_autorizada(n):
