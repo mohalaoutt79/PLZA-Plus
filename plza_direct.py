@@ -25,7 +25,7 @@ def ejecutar_direct():
     from plza_engine import recopilar_noticias
     token = os.environ.get("DISCORD_TOKEN")
     modo = os.environ.get("PLZA_APPROVAL")
-    canal = "1582505292535435434" if modo == "DEPORTES PILOTO" else CANAL_LAB
+    canal = "1585618550763294872" if modo == "DEPORTES PILOTO" else CANAL_LAB
     if not token or (modo != "DEPORTES PILOTO" and (os.environ.get("PLZA_TEST_CHANNEL_ID") != CANAL_LAB or modo != "DIRECT")):
         raise RuntimeError("Modo o canal incorrecto")
     vistos = historial_lab(token, canal)
