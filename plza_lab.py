@@ -14,8 +14,8 @@ def clave_enlace(url):
     query = sorted((k, v) for k, v in parse_qsl(p.query) if not k.lower().startswith("utm_") and k.lower() not in ("fbclid", "gclid"))
     return urlunsplit(("https", p.netloc.lower(), p.path.rstrip("/") or "/", urlencode(query), ""))
 
-def historial_lab(token):
-    base = f"https://discord.com/api/v10/channels/{CANAL_LAB}/messages"
+def historial_lab(token, canal=CANAL_LAB):
+    base = f"https://discord.com/api/v10/channels/{canal}/messages"
     vistos = set()
     antes = None
     for _ in range(10):
@@ -27,6 +27,9 @@ def historial_lab(token):
             raise RuntimeError(f"No se pudo verificar historial: HTTP {r.status_code}")
         mensajes = r.json()
         for m in mensajes:
+            contenido = m.get("content", "").strip()
+            if contenido.startswith("https://") and not any(c.isspace() for c in contenido):
+                vistos.add(clave_enlace(contenido))
             for fila in m.get("components", []):
                 for boton in fila.get("components", []):
                     if boton.get("url"):
