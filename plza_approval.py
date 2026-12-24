@@ -344,7 +344,7 @@ def ejecutar():
     (carpeta/"pendientes.json").write_text(json.dumps(pendientes,ensure_ascii=False,indent=2),encoding="utf-8")
     print("[QUALITY] Pendientes:",len(pendientes))
     (carpeta/"propuestas.json").write_text(json.dumps(propuestas,ensure_ascii=False,indent=2),encoding="utf-8")
-    if orden == "AUTO CINEMA":
+    if orden in ("AUTO CINEMA", "DEPORTES FOTO"):
         print("[AUTO] Sin noticia apta; no se publica")
         return
     if orden != "PROPUESTAS":
